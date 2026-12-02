@@ -1,0 +1,41 @@
+AURALIS - FASE 11 / OPTIMIZACION INICIAL DEL RENDERIZADO DE LETRAS
+
+Objetivo: reducir el trabajo grafico causado por redibujos continuos del karaoke.
+No cambia el texto, los proveedores, el tiempo de las letras, Vulkan, ni el
+comportamiento de instancia unica (Fase 12).
+
+Cambios:
+- Palabras sincronizadas: solicitud de nueva imagen aprox. cada 33 ms (30 FPS).
+- Solo tiempo por linea: aprox. cada 50 ms (20 FPS).
+- El resto del reproductor mantiene su cadencia habitual (aprox. 30 FPS).
+- Mantiene el renderizado y las texturas de desenfoque existentes.
+
+INSTRUCCIONES
+1. Descomprimir esta carpeta en el directorio Auralis-Desktop-kit.
+2. Cerrar Auralis con clic derecho en bandeja del sistema > Salir.
+3. Abrir PowerShell en Auralis-Desktop-kit.
+4. Inspeccionar el script primero:
+   Get-Content .\Auralis-Fase-11-Rendimiento\APLICAR-FASE11.ps1
+5. Si la politica lo impide, revisar el script y habilitar solo para la sesion:
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   Unblock-File .\Auralis-Fase-11-Rendimiento\APLICAR-FASE11.ps1
+6. Ejecutar:
+   .\Auralis-Fase-11-Rendimiento\APLICAR-FASE11.ps1
+7. Si Cargo termina OK, el script actualizara Auralis Portable y la copia
+   instalada, conservando un respaldo de los Rust y los EXE anteriores.
+
+MEDICION
+- Medir Task Manager > GPU del proceso Auralis en la misma cancion, mismo
+  tamano de ventana y modo Letras durante 30-60 s antes/despues.
+- Comprobar que al cambiar de Letras a Portada sigue bajando la GPU.
+- Comprobar que la animacion por palabra y el scroll se siguen viendo bien.
+- El consumo final no se puede garantizar: depende de la GPU, el driver,
+  la resolucion y otras animaciones del programa.
+- Si una transicion se ve demasiado lenta, revertir el codigo desde el
+  respaldo y recompilar, o describir el caso para ajustar el limite.
+
+GITHUB (OPCIONAL)
+- Una vez probado y verificado, ejecutar SINCRONIZAR-GITHUB.ps1, revisar el
+  diff, hacer git add/commit y git push. Este script NO envia nada a Internet.
+
+Seguridad: no deshabilitar Defender ni la politica global de PowerShell.

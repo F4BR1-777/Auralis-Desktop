@@ -1,0 +1,136 @@
+{
+  "changes": [
+    {
+      "file": "src/ui/mod.rs",
+      "old": "mod dev;\nmod dialogs;",
+      "new": "mod dev;\nmod discovery;\nmod dialogs;",
+      "label": "modulo de descubrimiento local"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "old": "    explore: Option<Explore>,\n    search: Option<SearchResults>,",
+      "new": "    explore: Option<Explore>,\n    taste: discovery::Taste,\n    search: Option<SearchResults>,",
+      "label": "perfil musical en el estado de la app"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "old": "            explore: None,\n            search: None,",
+      "new": "            explore: None,\n            taste: discovery::Taste::load(get(\"auralis_discover_taste\")),\n            search: None,",
+      "label": "cargar perfil musical local"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "old": "            Page::New => Some(Req::Explore(self.preferred_artist_ids())),",
+      "new": "            Page::New => {\n                let mut seeds = self.taste.seeds(&self.liked);\n                // A new listener can get related suggestions from YouTube Music's\n                // own Listen again and Quick picks while local taste grows.\n                if seeds.len() < 3 && self.taste.enabled {\n                    if let Some(home) = &self.home {\n                        for shelf in &home.shelves {\n                            if shelf.title != \"Listen again\" && shelf.title != \"Quick picks\" { continue; }\n                            match &shelf.kind {\n                                crate::model::ShelfKind::Songs { tracks, .. } => {\n                                    for t in tracks { if !seeds.contains(&t.id) { seeds.push(t.id.clone()); } }\n                                }\n                                crate::model::ShelfKind::Cards(cards) => {\n                                    for c in cards {\n                                        if let Target::Song(t) = &c.target {\n                                            if !seeds.contains(&t.id) { seeds.push(t.id.clone()); }\n                                        }\n                                    }\n                                }\n                            }\n                            if seeds.len() >= 3 { break; }\n                        }\n                    }\n                }\n                seeds.truncate(3);\n                Some(Req::Explore {\n                    preferred_artists: if self.taste.enabled { self.preferred_artist_ids() } else { vec![] },\n                    seeds,\n                    seen: self.taste.seen(),\n                })\n            },",
+      "label": "recoger semillas para las recomendaciones"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "old": "        self.request_lyric_extras();\n        // Upload:",
+      "new": "        // Count a song as listened to only after 25 seconds actually playing.\n        // No song audio or lyrics are collected or sent to a separate AI service.\n        let heard = self.playing_track().cloned();\n        let seconds = self.audio.status.position().as_secs_f32();\n        let playing_now = self.playing();\n        self.taste.observe(heard.as_ref(), seconds, playing_now);\n        self.request_lyric_extras();\n        // Upload:",
+      "label": "escucha real de 25 segundos antes de registrar"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "old": "        storage.set_string(\"recent_searches\", serde_json::to_string(&self.recent_searches).unwrap_or_default());",
+      "new": "        storage.set_string(\"recent_searches\", serde_json::to_string(&self.recent_searches).unwrap_or_default());\n        // Local, bounded taste profile: never transmit the entire listening history.\n        storage.set_string(\"auralis_discover_taste\", serde_json::to_string(&self.taste).unwrap_or_default());",
+      "label": "guardar perfil de manera privada"
+    },
+    {
+      "file": "src/ui/collections.rs",
+      "old": "        ids.into_iter().collect()\n    }\n}",
+      "new": "        let mut preferred = self.taste.artist_ids();\n        for id in ids {\n            if !preferred.contains(&id) { preferred.push(id); }\n        }\n        preferred.truncate(30);\n        preferred\n    }\n}",
+      "label": "reforzar gustos de artistas reales"
+    },
+    {
+      "file": "src/backend.rs",
+      "old": "    Explore(Vec<String>),",
+      "new": "    Explore { preferred_artists: Vec<String>, seeds: Vec<String>, seen: Vec<String> },",
+      "label": "solicitud Descubrir con gustos"
+    },
+    {
+      "file": "src/backend.rs",
+      "old": "            Req::Explore(_) => \"Loading new\",",
+      "new": "            Req::Explore { .. } => \"Loading new\",",
+      "label": "etiqueta de solicitud Descubrir"
+    },
+    {
+      "file": "src/backend.rs",
+      "old": "pub struct Explore {\n    pub new_albums: Vec<Card>,\n    pub charts: Vec<Card>,\n    pub top: Vec<Track>,\n}",
+      "new": "pub struct Explore {\n    pub new_albums: Vec<Card>,\n    pub charts: Vec<Card>,\n    pub top: Vec<Track>,\n    /// Radios from different recent favourites, excluding already heard songs.\n    pub for_you: Vec<Track>,\n    /// Real songs from YouTube Music's new-release albums (not fabricated dates).\n    pub fresh_tracks: Vec<Track>,\n}",
+      "label": "resultados personalizados y estrenos"
+    },
+    {
+      "file": "src/backend.rs",
+      "old": "                Req::Explore(preferred_artists) => self.explore(&preferred_artists, me).await?,",
+      "new": "                Req::Explore { preferred_artists, seeds, seen } => self.explore(&preferred_artists, &seeds, &seen, me).await?,",
+      "label": "enviar semillas al backend"
+    },
+    {
+      "file": "src/backend.rs",
+      "old": "    /// Explore: the charts, and new albums by charting artists or the listener's own.\n    async fn explore(&self, preferred_artists: &[String], me: bool) -> anyhow::Result<Resp> {\n        let api = &*self.api;\n        let (charts, new) = tokio::join!(ytm::charts(api), ytm::new_albums(api, me));\n        let charts = charts?;\n        Ok(Resp::Explore(Explore {\n            new_albums: popular_new_albums(&new.unwrap_or_default(), &charts.artists, preferred_artists),\n            charts: charts.playlists,\n            top: charts.top,\n        }))\n    }\n",
+      "new": "    /// Explore: current releases plus related tracks selected from 1-3 seed radios.\n    /// The taste profile stays on the user's device. We only request YouTube Music\n    /// radios for the selected seed IDs, just like ordinary autoplay does.\n    async fn explore(&self, preferred_artists: &[String], seeds: &[String], seen: &[String], me: bool) -> anyhow::Result<Resp> {\n        let api = &*self.api;\n        let radio = async {\n            futures_util::future::join_all(seeds.iter().take(3).map(|s| ytm::radio(api, s, me, 18))).await\n        };\n        let (charts_result, albums_result, radio_results) = tokio::join!(\n            ytm::charts(api), ytm::new_albums(api, me), radio\n        );\n        let charts = charts_result.unwrap_or_else(|e| {\n            log::warn!(\"discover charts unavailable: {e:#}\");\n            ytm::Charts { top: vec![], playlists: vec![], artists: vec![] }\n        });\n        let mut releases = albums_result.unwrap_or_else(|e| {\n            log::warn!(\"discover releases unavailable: {e:#}\");\n            vec![]\n        });\n        // Keep the provider's order but prioritise the listened-to artists.\n        let ranked = popular_new_albums(&releases, &charts.artists, preferred_artists);\n        if !ranked.is_empty() {\n            releases = ranked;\n        }\n        let fresh_ids: Vec<String> = releases.iter().filter_map(|c| {\n            if let Target::Album(id) = &c.target { Some(id.clone()) } else { None }\n        }).take(3).collect();\n        // Only 3 albums, in parallel; do not flood the endpoint.\n        let fresh_results = futures_util::future::join_all(fresh_ids.iter().map(|id| ytm::album(api, id))).await;\n        let mut fresh_tracks = Vec::new();\n        let mut fresh_seen = std::collections::HashSet::new();\n        for result in fresh_results {\n            if let Ok(album) = result {\n                for t in album.tracks.into_iter().take(5) {\n                    if fresh_seen.insert(t.id.clone()) { fresh_tracks.push(t); }\n                }\n            }\n        }\n        let already_heard: std::collections::HashSet<&str> = seen.iter().map(String::as_str).collect();\n        let mut radios = Vec::new();\n        for result in radio_results {\n            match result {\n                Ok(tracks) => radios.push(tracks),\n                Err(e) => log::warn!(\"discover radio unavailable: {e:#}\"),\n            }\n        }\n        let mut for_you = weave(radios);\n        for_you.retain(|t| !already_heard.contains(t.id.as_str()) && !seeds.contains(&t.id));\n        for_you.truncate(48);\n        Ok(Resp::Explore(Explore {\n            new_albums: releases.into_iter().take(18).collect(),\n            charts: charts.playlists,\n            top: charts.top,\n            for_you,\n            fresh_tracks,\n        }))\n    }\n",
+      "label": "nuevas recomendaciones y canciones de estrenos"
+    },
+    {
+      "file": "src/ui/pages.rs",
+      "old": "    let heading = if app.logged_in { \"New releases for you\" } else { \"Popular new releases\" };\n    card_row(app, ui, \"ex-new\", heading, &albums);\n    if let Some(e) = &app.explore\n        && !e.top.is_empty()\n    {\n        song_grid(ui, &rows, &app.liked, &mut app.actions, \"ex-top\", \"Top songs\", None, &e.top, 4);\n    }\n    card_row(app, ui, \"ex-charts\", \"Charts\", &charts);",
+      "new": "    if let Some(e) = &app.explore {\n        if !e.for_you.is_empty() {\n            song_grid(ui, &rows, &app.liked, &mut app.actions,\n                \"ex-personal\", \"Para ti · canciones relacionadas\",\n                Some(\"Basadas en tus escuchas reales y canciones similares\"), &e.for_you, 4);\n            ui.add_space(16.0);\n        } else if app.taste.enabled && app.taste.entries.is_empty() {\n            ui.label(RichText::new(\"Descubre musica nueva: escucha algunas canciones para que Auralis aprenda tus gustos.\")\n                .color(theme::text_dim()));\n            ui.add_space(10.0);\n        }\n        if !e.fresh_tracks.is_empty() {\n            song_grid(ui, &rows, &app.liked, &mut app.actions,\n                \"ex-fresh\", \"Canciones de estrenos\",\n                Some(\"Canciones de lanzamientos recientes disponibles en YouTube Music\"), &e.fresh_tracks, 4);\n            ui.add_space(16.0);\n        }\n    }\n    let heading = if app.logged_in { \"Nuevos lanzamientos para ti\" } else { \"Nuevos lanzamientos\" };\n    card_row(app, ui, \"ex-new\", heading, &albums);\n    if let Some(e) = &app.explore\n        && !e.top.is_empty()\n    {\n        song_grid(ui, &rows, &app.liked, &mut app.actions, \"ex-top\", \"Tendencias\", None, &e.top, 4);\n    }\n    card_row(app, ui, \"ex-charts\", \"Listas populares\", &charts);",
+      "label": "secciones Descubrir para ti y estrenos"
+    },
+    {
+      "file": "src/ui/pages.rs",
+      "old": "    settings_playback(app, ui);\n    settings_downloads(ui);",
+      "new": "    settings_playback(app, ui);\n    settings_discover(app, ui);\n    settings_downloads(ui);",
+      "label": "opciones Descubrir"
+    },
+    {
+      "file": "src/ui/pages.rs",
+      "old": "/// Settings › Playback.\nfn settings_playback(app: &mut App, ui: &mut Ui) {",
+      "new": "/// Settings › Descubrir. The user owns their local preference data.\nfn settings_discover(app: &mut App, ui: &mut Ui) {\n    section_label(ui, \"Descubrir · recomendaciones\", None);\n    settings_card(ui, |ui| {\n        setting_row(ui, \"Aprender de lo que escucho\", Some(\"Solo despues de 25 segundos de reproduccion. Guarda como maximo 200 canciones en este PC; no usa un servicio de IA externo.\"), |ui| {\n            if toggle(ui, &mut app.taste.enabled, \"Personalizar Descubrir\").changed() {\n                app.explore = None;\n            }\n        });\n        divider(ui);\n        setting_row(ui, \"Borrar historial de gustos\", Some(\"Borra el perfil local de recomendaciones de Auralis, sin tocar el historial ni los likes de YouTube Music.\"), |ui| {\n            if pill(ui, \"Borrar datos locales\", None, false).clicked() {\n                app.taste.clear();\n                app.explore = None;\n                app.toast(\"Se borro el perfil local de recomendaciones\");\n            }\n        });\n    });\n}\n\n/// Settings › Playback.\nfn settings_playback(app: &mut App, ui: &mut Ui) {",
+      "label": "controles de privacidad del perfil"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "old": "            show_roman: get(\"show_roman\").is_none_or(|v| v == \"1\"),\n            show_trans: get(\"show_trans\").is_none_or(|v| v == \"1\"),",
+      "new": "            // On first launch prefer clean lyrics; later respect the user's own switches.\n            show_roman: get(\"auralis_original_lyrics_v1\").as_deref() == Some(\"1\")\n                && get(\"show_roman\").is_some_and(|v| v == \"1\"),\n            show_trans: get(\"auralis_original_lyrics_v1\").as_deref() == Some(\"1\")\n                && get(\"show_trans\").is_some_and(|v| v == \"1\"),",
+      "label": "mostrar la letra original sin extras por defecto"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "    let (main, bg): (Vec<Tok>, Vec<Tok>) = toks.into_iter().partition(|t| !t.bg);",
+      "new": "    // The provider explicitly marked these tokens as secondary backing vocals.\n    // Do not erase or rewrite the source text: only hide that secondary visual row.\n    let (main, _bg): (Vec<Tok>, Vec<Tok>) = toks.into_iter().partition(|t| !t.bg);",
+      "label": "ocultar fila de voces secundarias etiquetadas"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "    if bg.iter().any(|t| !t.space) {\n        y += em * 0.1;\n        let base = block.words.len();\n        let g0 = block.groups.len();\n        let font = cfg.bg_font(&joined(&bg));\n        let f = flow(fonts, bg, &font, content_w, line_h, align, rtl);\n        for w in f.words {\n            block.words.push(Word { pos: w.pos + vec2(0.0, y), group: w.group + g0, ..w });\n        }\n        block.groups.extend(f.groups.into_iter().map(|g| Group { first: g.first + base, words: g.words.start + base..g.words.end + base, ..g }));\n        y += f.height;\n    }",
+      "new": "    // No secondary line. Unmarked words remain untouched (no guessing).",
+      "label": "no dibujar la fila secundaria"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "old": "        let discord_enabled = get(\"discord_enabled\").is_some_and(|v| v == \"1\");",
+      "new": "        let discord_enabled = get(\"discord_enabled\").is_some_and(|v| v == \"1\");\n        let mut initial_lyric_prefs = lyric_prefs::Prefs::load(&get);\n        if get(\"auralis_original_lyrics_v1\").as_deref() != Some(\"1\") {\n            for (p, active) in &mut initial_lyric_prefs.order {\n                if p.key() == \"auralis-local-aligned\" { *active = false; }\n            }\n        }",
+      "label": "migracion unica a letras originales"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "old": "            lyric_prefs: lyric_prefs::Prefs::load(&get),",
+      "new": "            lyric_prefs: initial_lyric_prefs,",
+      "label": "preferencias limpias"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "old": "        storage.set_string(\"show_trans\", b(self.show_trans));",
+      "new": "        storage.set_string(\"show_trans\", b(self.show_trans));\n        storage.set_string(\"auralis_original_lyrics_v1\", \"1\".to_owned());",
+      "label": "confirmar migracion"
+    },
+    {
+      "file": "src/ui/lyric_prefs.rs",
+      "old": "            order.insert(at, (*p, true));",
+      "new": "            // The local WhisperX alignment is a generated alternative, not the\n            // original provider's transcript. Keep it opt-in by default.\n            order.insert(at, (*p, p.key() != \"auralis-local-aligned\"));",
+      "label": "IA opcional y nunca priorizada por defecto"
+    }
+  ]
+}

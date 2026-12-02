@@ -1,0 +1,29 @@
+{
+  "version": "10.1",
+  "changes": [
+    {
+      "file": "src/ui/karaoke.rs",
+      "label": "ignorar marcadores instrumentales al decidir la línea activa",
+      "old": "        let actual_line = (0..lines_n).rev().find(|&i| {\n            let b = &layout.blocks[i];\n            self.states[i].selected && t >= b.start\n        });\n        let active_line = actual_line.or_else(|| active.last().copied());",
+      "new": "        // Use actual playback state, not the early scrolling animation, to decide\n        // which sung line is visually active. An instrumental placeholder is not\n        // a sung line and must never take the active text highlight.\n        let actual_line = (0..lines_n).rev().find(|&i| {\n            let b = &layout.blocks[i];\n            !b.instrumental && self.states[i].selected && t >= b.start\n        });\n        let active_line = actual_line.or_else(|| active.last().copied());"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "label": "mantener foco durante el breve fundido de salida",
+      "old": "                let on = active.contains(&i) && active_real || st.selected;\n                let target = if hovered || on {",
+      "new": "                // Keep a departing line focused until its short exit fade finishes.\n                // The scroll position may lead playback; never let it override the\n                // audible line's clarity.\n                let on = (active.contains(&i) && active_real) || st.selected || st.exit.is_some();\n                let target = if hovered || on {"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "label": "desenfoque inmediato cero en línea activa",
+      "old": "            // Auralis: keep previously sung lines readable above the active lyric.\n            // The theme may set past-line opacity almost to zero or blur it heavily.\n            let (dim, opacity, blur) = if !user && !st.selected && active_line.is_some_and(|a| i < a) {\n                (0.64, 0.88, 1.6)\n            } else if !user && active_line.is_some_and(|a| i > a) {\n                (dim.max(0.28), opacity.max(0.70), blur.min(1.8))\n            } else {\n                (dim, opacity, blur)\n            };",
+      "new": "            // Auralis: always draw the actually sung line completely sharp.\n            // A theme can keep an old blur transition active for several seconds;\n            // that blur must not be applied while the words are being sung, or\n            // during their brief exit fade. Past/upcoming lines remain soft.\n            let (dim, opacity, blur) = if sung_now || st.exit.is_some() {\n                (dim, 1.0, 0.0)\n            } else if !user && !st.selected && active_line.is_some_and(|a| i < a) {\n                (0.64, 0.88, 1.6)\n            } else if !user && active_line.is_some_and(|a| i > a) {\n                (dim.max(0.28), opacity.max(0.70), blur.min(1.8))\n            } else {\n                (dim, opacity, blur)\n            };"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "label": "diagnóstico optativo de reloj y fuente",
+      "old": "        fade_edges(&ctx, painter.layer_id(), first_shape, rect, cfg.size);\n        if f.playing {\n            animating = true;\n        }\n        Out { seek, animating, user_scrolling: user }",
+      "new": "        fade_edges(&ctx, painter.layer_id(), first_shape, rect, cfg.size);\n        // Opt-in timing diagnostic. To enable, launch the installed EXE after\n        // setting AURALIS_LYRICS_DEBUG=1 in that PowerShell session. This never\n        // reads or transmits account credentials, cookies or song audio.\n        if std::env::var_os(\"AURALIS_LYRICS_DEBUG\").is_some() {\n            let next_line = layout.blocks.iter().take(lines_n)\n                .find(|b| !b.instrumental && b.start > t)\n                .map(|b| b.start);\n            let label = format!(\n                \"Lyrics clock: {t:.2}s | source: {} | active: {:?} | next: {:?}\",\n                f.lyrics.provider.name(), actual_line, next_line\n            );\n            painter.text(\n                pos2(rect.left() + 12.0, rect.bottom() - 12.0),\n                egui::Align2::LEFT_BOTTOM,\n                label,\n                egui::FontId::proportional(11.0),\n                Color32::WHITE,\n            );\n        }\n        if f.playing {\n            animating = true;\n        }\n        Out { seek, animating, user_scrolling: user }"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+AURALIS DESKTOP - FASE 18: DJ TODO INCLUIDO
+===========================================
+
+OBJETIVO
+  Un instalador unico de Auralis que incluya dos motores locales:
+  - Qwen2.5 1.5B GGUF Q4_K_M (IA que redacta comentarios musicales)
+  - Kokoro 82M INT8, voz espanola femenina ef_dora (voz mas natural que Piper)
+  Ningun usuario final debe instalar Ollama, Python, Fish Audio ni voces de Windows.
+
+COMPORTAMIENTO
+  - Auralis DJ habilitado y con voz habilitada de manera predeterminada.
+  - Boton "Iniciar DJ": crea una cola con canciones reales de Descubrir y reproduce.
+  - Presenta la primera cancion ANTES de que suene, luego cada 7-10 canciones
+    COMPLETAMENTE reproducidas. Saltar pistas no cuenta.
+  - No muestra contador ni aviso de tiempo de escucha.
+  - La IA solo usa metadatos: artistas, titulos, favoritos y gustos locales;
+    NO analiza audio, microfono, letras de canciones ni envia datos a servidores.
+  - Si Qwen no esta disponible o tarda demasiado, usa una presentacion basica.
+  - Si Kokoro falla y ya existia Piper de Fase 16, usa Piper como respaldo.
+  - No hay anuncio nuevo a mitad de una cancion; entre pistas se espera a la voz.
+  - Se conservan las funciones previas, incluido el modo Video y F11.
+
+INSTRUCCIONES PARA EL DESARROLLADOR (TU)
+  Requisitos: Auralis Fase 17 instalada, Rust/MSVC, Inno Setup 6 para crear el setup.
+  1) Descomprime este ZIP en tu Auralis-Desktop-kit.
+  2) Cierra Auralis por completo (bandeja > Salir).
+  3) PowerShell:
+       cd "$HOME\Desktop\Auralis-Desktop-kit"
+       Get-Content .\Auralis-Fase-18-DJ-Todo-Incluido\APLICAR-FASE18.ps1
+       Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+       Unblock-File .\Auralis-Fase-18-DJ-Todo-Incluido\APLICAR-FASE18.ps1
+       Unblock-File .\Auralis-Fase-18-DJ-Todo-Incluido\PREPARAR-COMPONENTES-FASE18.ps1
+       .\Auralis-Fase-18-DJ-Todo-Incluido\APLICAR-FASE18.ps1
+
+  Esta fase compila tu auralis.exe y descarga por ti los modelos OFICIALES
+  (el paquete ZIP no incluye mas de 1 GB de archivos pesados).
+  La descarga ocurre solamente en el ordenador del DESARROLLADOR, una vez.
+  Los archivos se copian a las dos carpetas de la app.
+
+  4) Abre en tu PC: Auralis > Ajustes > Auralis DJ.
+     Pulsa Iniciar DJ. Debe presentar y reproducir la primera cancion.
+     Puedes pulsar Probar DJ para probar la voz Kokoro (pausa/reanuda).
+     Revisa: el DJ NO debe hablar en pistas omitidas manualmente, ni a mitad.
+
+  5) Crear un instalador para otras personas:
+       Get-Content .\Auralis-Fase-18-DJ-Todo-Incluido\CREAR-INSTALADOR-FASE18.ps1
+       Unblock-File .\Auralis-Fase-18-DJ-Todo-Incluido\CREAR-INSTALADOR-FASE18.ps1
+       .\Auralis-Fase-18-DJ-Todo-Incluido\CREAR-INSTALADOR-FASE18.ps1
+
+  El resultado esperado esta en Auralis-Instalador\Auralis-Setup-3.2.0-IA-Incluida.exe.
+  EL INSTALADOR FINAL se distribuye con el motor, DLL y modelos, NO este ZIP.
+  No se debe anunciar como compilado/probado hasta verificar el EXE en Windows.
+
+LIMITACIONES / COMPROBACIONES OBLIGATORIAS
+  - Paquete preparado sin poder ejecutar Rust GUI Windows ni los binarios de
+    sherpa-onnx/llama.cpp en el equipo del usuario. La compilacion es una prueba real.
+  - Compatibilidad del modelo de voz Kokoro espanol debe probarse en tu PC.
+  - Los modelos funcionan offline; para escuchar musica de YouTube Music sigue
+    siendo necesaria la conectividad que requiere ese servicio.
+  - La IA 1.5B no tiene conocimiento fiable de biografias, generos ni la energia
+    real del audio. Evita inventar datos; es normal que use la frase de respaldo.
+  - En PC poco potentes cargar el modelo y sintetizar una presentacion puede tardar;
+    la IA corta tras 18 s y el DJ usa una frase corta para continuar.
+  - El modo Video de Fase 13 sigue siendo una ventana secundaria, no un panel.
+  - La voz Kokoro NO es la voz Fish Audio que compartiste: una voz de terceros en
+    Fish Audio no se puede redistribuir offline sin licencia/permiso expreso.
+
+FUENTES Y LICENCIAS
+  Qwen2.5 1.5B: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF
+  llama.cpp: https://github.com/ggml-org/llama.cpp
+  sherpa-onnx: https://github.com/k2-fsa/sherpa-onnx
+  Kokoro (modelo base): https://huggingface.co/hexgrad/Kokoro-82M
+  Export INT8: https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+  Auralis y partes heredadas: GPL-3.0. Verificar y distribuir atribuciones y
+  licencias de todos los motores y modelos antes de hacer un lanzamiento publico.
+
+IMPORTANTE: Este ZIP contiene fuentes y scripts, NO voces/modelos pesados.

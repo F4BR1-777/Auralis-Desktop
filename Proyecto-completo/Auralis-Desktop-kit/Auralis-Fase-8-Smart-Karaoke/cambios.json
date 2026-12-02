@@ -1,0 +1,136 @@
+{
+  "changes": [
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "pub const RICHSYNC_OFFSET: f64 = 0.150;\npub const LINE_OFFSET: f64 = 0.115;",
+      "new": "// Follow the corrected audio position, not an additionally accelerated lyric clock.\npub const RICHSYNC_OFFSET: f64 = 0.0;\npub const LINE_OFFSET: f64 = 0.0;",
+      "label": "reloj sincronizado con el audio"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "const EARLY_SCROLL: f64 = 0.54;",
+      "new": "const EARLY_SCROLL: f64 = 0.15;",
+      "label": "menos adelanto del scroll"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "const SWIPE_LEAD: f64 = 0.1;\nconst SWIPE_DURATION: f64 = 1.6;",
+      "new": "const SWIPE_LEAD: f64 = 0.0;\nconst SWIPE_DURATION: f64 = 1.0;",
+      "label": "barrido en el tiempo real de la palabra"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "        let early = if f.playing { 2.0 } else { 0.0 };",
+      "new": "        // Never mark the next line as being sung two seconds before its timestamp.\n        let early = 0.0;",
+      "label": "sin seleccionar frases futuras"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "            let end = next.max(b.start + b.dur + 0.05);\n            let st = &mut self.states[i];",
+      "new": "            // For rich-synced lyrics, do not retire the line before the final sung word ends.\n            let last_word_end = b.words.iter()\n                .filter(|w| !w.bg && !w.line_synced)\n                .map(|w| w.start + w.dur)\n                .fold(b.start + b.dur, f64::max);\n            let end = next.max(last_word_end).max(b.start + b.dur + 0.05);\n            let st = &mut self.states[i];",
+      "label": "mantener frase hasta la ultima palabra"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "        let active_line = active.last().copied();\n        let first_active = active.first().copied().filter(|_| active_real);",
+      "new": "        // The scroll runs ahead for smooth movement, but blur follows the actual playback.\n        let actual_line = (0..lines_n).rev().find(|&i| {\n            let b = &layout.blocks[i];\n            self.states[i].selected && t >= b.start\n        });\n        let active_line = actual_line.or_else(|| active.last().copied());\n        let first_active = active_line.filter(|_| active_real);",
+      "label": "foco visual segun la voz y no el scroll"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "            let (dim, opacity, blur) = if !user && active_line.is_some_and(|a| i < a) {",
+      "new": "            let (dim, opacity, blur) = if !user && !st.selected && active_line.is_some_and(|a| i < a) {",
+      "label": "no desenfocar una linea todavia cantada"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "/// `buildLineSyncedParts`: a line without timed parts becomes zero-duration words, each\n/// 50 ms after the one before.\nfn line_synced_parts(l: &Line) -> Vec<Part> {\n    let mut out = Vec::new();\n    let mut word = 0;\n    let mut chunks: Vec<(String, bool)> = Vec::new();\n    for c in l.text.chars() {\n        let ws = c.is_whitespace();\n        match chunks.last_mut() {\n            Some((s, w)) if *w == ws => s.push(c),\n            _ => chunks.push((c.to_string(), ws)),\n        }\n    }\n    for (text, ws) in chunks {\n        let start = l.start + (word as f64 * LINE_SYNC_DELAY * 1000.0) as i32;\n        out.push(Part { start, dur: 0, text, bg: false });\n        if !ws {\n            word += 1;\n        }\n    }\n    out\n}",
+      "new": "/// Approximate word and letter progression when the source only supplies line timing.\n/// This is visual interpolation, NOT measured sung-word timing; actual word timing wins.\nfn line_synced_parts(l: &Line) -> Vec<Part> {\n    let mut chunks: Vec<(String, bool)> = Vec::new();\n    for c in l.text.chars() {\n        let ws = c.is_whitespace();\n        match chunks.last_mut() {\n            Some((s, w)) if *w == ws => s.push(c),\n            _ => chunks.push((c.to_string(), ws)),\n        }\n    }\n    let total: usize = chunks.iter().filter(|(_, space)| !*space)\n        .map(|(text, _)| text.chars().count().max(1)).sum();\n    if total == 0 { return vec![]; }\n    // Keep the line's highlight until the end instead of completing it in ~50ms/word.\n    let available = l.dur.max(150) as f64;\n    let mut at = 0usize;\n    chunks.into_iter().map(|(text, space)| {\n        let start = l.start + (available * at as f64 / total as f64).round() as i32;\n        if space {\n            Part { start, dur: 0, text, bg: false }\n        } else {\n            let count = text.chars().count().max(1);\n            at += count;\n            let end = l.start + (available * at as f64 / total as f64).round() as i32;\n            Part { start, dur: (end - start).max(1), text, bg: false }\n        }\n    }).collect()\n}",
+      "label": "barrido aproximado durante toda la frase sin tiempos de palabras"
+    },
+    {
+      "file": "src/ui/karaoke.rs",
+      "old": "        assert_eq!(words[1].start, 2050);\n        assert_eq!(words[2].start, 2100);",
+      "new": "        assert!(words[1].start > words[0].start);\n        assert!(words[2].start > words[1].start);\n        assert!(words[2].start > 2500);\n        assert!((words[2].start + words[2].dur - 5000).abs() <= 1);",
+      "label": "prueba automatica de duracion de frase"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "const LRCRED_API: &str = \"https://lrc.red/\";",
+      "new": "const LRCRED_API: &str = \"https://lrc.red/\";\nconst LRCLIB_DIRECT_API: &str = \"https://lrclib.net/api/search\";",
+      "label": "consulta LRCLIB directa"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "pub enum Provider {\n    BLyricsRich,",
+      "new": "pub enum Provider {\n    LocalAligned,\n    BLyricsRich,",
+      "label": "fuente local alineada por IA"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "    pub const ALL: [Provider; 16] = [\n        Provider::BLyricsRich,",
+      "new": "    pub const ALL: [Provider; 17] = [\n        Provider::LocalAligned,\n        Provider::BLyricsRich,",
+      "label": "registrar fuente local"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "        match self {\n            Provider::BLyricsRich => \"bLyrics-richsynced\",",
+      "new": "        match self {\n            Provider::LocalAligned => \"auralis-local-aligned\",\n            Provider::BLyricsRich => \"bLyrics-richsynced\",",
+      "label": "clave de fuente local"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "        match self {\n            Provider::BLyricsRich | Provider::BLyricsSynced => \"Better Lyrics\",",
+      "new": "        match self {\n            Provider::LocalAligned => \"Auralis AI (local)\",\n            Provider::BLyricsRich | Provider::BLyricsSynced => \"Better Lyrics\",",
+      "label": "nombre de fuente IA"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "        match self {\n            Provider::BLyricsRich | Provider::UnisonRich | Provider::BinimumRich => SyncKind::Syllable,",
+      "new": "        match self {\n            Provider::LocalAligned => SyncKind::Word,\n            Provider::BLyricsRich | Provider::UnisonRich | Provider::BinimumRich => SyncKind::Syllable,",
+      "label": "calidad de fuente IA"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "    webview_profile: PathBuf,\n    jwt: tokio::sync::Mutex<Option<String>>,",
+      "new": "    webview_profile: PathBuf,\n    aligned_dir: PathBuf,\n    jwt: tokio::sync::Mutex<Option<String>>,",
+      "label": "carpeta de alineacion local"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "            webview_profile: data_dir.join(\"webview-lyrics\"),\n            jwt: tokio::sync::Mutex::new(cached),",
+      "new": "            webview_profile: data_dir.join(\"webview-lyrics\"),\n            aligned_dir: data_dir.join(\"aligned_lyrics\"),\n            jwt: tokio::sync::Mutex::new(cached),",
+      "label": "ruta de datos de letra IA"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "    pub async fn fetch(&self, q: &Query<'_>) -> anyhow::Result<LyricsSet> {\n        if let Some((_, l)) = self.recent.lock().unwrap().iter().find(|(id, _)| id == q.video_id) {",
+      "new": "    pub async fn fetch(&self, q: &Query<'_>) -> anyhow::Result<LyricsSet> {\n        // The locally generated word timings take precedence and never leave this PC.\n        if let Some(aligned) = self.fetch_aligned(q) {\n            return Ok(LyricsSet { sources: vec![aligned] });\n        }\n        if let Some((_, l)) = self.recent.lock().unwrap().iter().find(|(id, _)| id == q.video_id) {",
+      "label": "preferir letras locales sin enviarlas"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "        let (stream, unison, lrcred) = tokio::join!(self.fetch_stream(q), self.fetch_unison(q), self.fetch_lrcred(q));",
+      "new": "        let (stream, unison, lrcred, lrclib) = tokio::join!(\n            self.fetch_stream(q), self.fetch_unison(q), self.fetch_lrcred(q), self.fetch_lrclib_direct(q)\n        );",
+      "label": "consultar cuatro fuentes en paralelo"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "        match lrcred {\n            Ok(s) => sources.extend(s),\n            Err(e) => log::info!(\"lrc.red: {e:#}\"),\n        }\n        if sources.is_empty() {",
+      "new": "        match lrcred {\n            Ok(s) => sources.extend(s),\n            Err(e) => log::info!(\"lrc.red: {e:#}\"),\n        }\n        match lrclib {\n            Ok(s) => for item in s {\n                if !sources.iter().any(|existing| existing.provider == item.provider) {\n                    sources.push(item);\n                }\n            },\n            Err(e) => log::info!(\"lrclib direct: {e:#}\"),\n        }\n        if sources.is_empty() {",
+      "label": "LRCLIB de respaldo"
+    },
+    {
+      "file": "src/lyrics.rs",
+      "old": "    async fn fetch_stream(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {",
+      "new": "    /// Local WhisperX output (generated from audio already available to the listener).\n    fn fetch_aligned(&self, q: &Query<'_>) -> Option<Lyrics> {\n        if q.video_id.is_empty() || !q.video_id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')) {\n            return None;\n        }\n        let json = std::fs::read_to_string(self.aligned_dir.join(format!(\"{}.json\", q.video_id))).ok()?;\n        let data: Value = serde_json::from_str(&json).ok()?;\n        let mut lines = Vec::new();\n        for entry in data[\"lines\"].as_array()? {\n            let mut parts = Vec::<Part>::new();\n            let mut text = String::new();\n            for word in entry[\"words\"].as_array()? {\n                let start = (word[\"start\"].as_f64()? * 1000.0).round() as i32;\n                let end = (word[\"end\"].as_f64()? * 1000.0).round() as i32;\n                let value = word[\"text\"].as_str()?.trim();\n                if end <= start || start < 0 || value.is_empty() { continue; }\n                if !parts.is_empty() { text.push(' '); }\n                text.push_str(value);\n                let prefixed = if parts.is_empty() { value.to_owned() } else { format!(\" {value}\") };\n                parts.push(Part { start, dur: end - start, text: prefixed, bg: false });\n            }\n            if parts.is_empty() { continue; }\n            let start = parts.first()?.start;\n            let end = parts.iter().map(|p| p.start + p.dur).max()?;\n            lines.push(Line { start, dur: end - start, text, parts, ..Default::default() });\n        }\n        if lines.is_empty() { return None; }\n        lines.sort_by_key(|line| line.start);\n        Lyrics::new(Provider::LocalAligned, lines, None, vec![])\n    }\n\n    /// Direct LRCLIB search, independent of the Better Lyrics token/webview.\n    async fn fetch_lrclib_direct(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {\n        if q.song.trim().is_empty() || q.artist.trim().is_empty() { return Ok(vec![]); }\n        let reply = self.http.get(LRCLIB_DIRECT_API)\n            .query(&[(\"track_name\", q.song), (\"artist_name\", q.artist)])\n            .header(reqwest::header::USER_AGENT, concat!(\"Auralis/\", env!(\"CARGO_PKG_VERSION\")))\n            .timeout(Duration::from_secs(10)).send().await?.error_for_status()?;\n        let values: Vec<Value> = reply.json().await?;\n        let normalized = |s: &str| s.chars().flat_map(char::to_lowercase)\n            .filter(|c| c.is_alphanumeric()).collect::<String>();\n        let want_title = normalized(q.song);\n        let want_artist = normalized(q.artist);\n        let best = values.iter().filter_map(|v| {\n            let title = normalized(v[\"trackName\"].as_str()?);\n            let artist = normalized(v[\"artistName\"].as_str()?);\n            if title != want_title || !(artist == want_artist || artist.contains(&want_artist) || want_artist.contains(&artist)) {\n                return None;\n            }\n            let dur = v[\"duration\"].as_u64().unwrap_or(0) as i64;\n            if let Some(want) = q.duration.filter(|n| *n > 0) {\n                if dur > 0 && (dur - want as i64).abs() > 4 { return None; }\n            }\n            let score = if v[\"syncedLyrics\"].as_str().is_some_and(|s| !s.trim().is_empty()) { 2 } else { 1 };\n            Some((score, v))\n        }).max_by_key(|(score, _)| *score).map(|(_, v)| v);\n        let Some(hit) = best else { return Ok(vec![]); };\n        let mut out = Vec::new();\n        let dur_ms = q.duration.unwrap_or(0) as i32 * 1000;\n        if let Some(t) = hit[\"syncedLyrics\"].as_str().filter(|t| !t.trim().is_empty()) {\n            if let Some(l) = Lyrics::new(Provider::LrclibSynced, parse_lrc(t, dur_ms), None, vec![]) { out.push(l); }\n        }\n        if let Some(t) = hit[\"plainLyrics\"].as_str().filter(|t| !t.trim().is_empty()) {\n            if let Some(l) = Lyrics::new(Provider::LrclibPlain, parse_plain(t), None, vec![]) { out.push(l); }\n        }\n        Ok(out)\n    }\n\n    async fn fetch_stream(&self, q: &Query<'_>) -> anyhow::Result<Vec<Lyrics>> {",
+      "label": "lector local WhisperX y LRCLIB"
+    },
+    {
+      "file": "src/ui/lyric_prefs.rs",
+      "old": "    pub fn available(&self, set: &LyricsSet) -> Vec<Provider> {\n        self.order.iter().filter(|(p, on)| *on && set.get(*p).is_some_and(usable)).map(|(p, _)| *p).collect()\n    }",
+      "new": "    pub fn available(&self, set: &LyricsSet) -> Vec<Provider> {\n        let mut sources: Vec<Provider> = self.order.iter()\n            .filter(|(p, on)| *on && set.get(*p).is_some_and(usable))\n            .map(|(p, _)| *p).collect();\n        // Real word timestamps beat visual approximations. Ties retain the listener's order.\n        sources.sort_by_key(|p| {\n            if *p == Provider::LocalAligned { return 0; }\n            match set.get(*p).map(|l| l.sync) {\n                Some(crate::lyrics::Sync::Word) => 1,\n                Some(crate::lyrics::Sync::Line) => 2,\n                _ => 3,\n            }\n        });\n        sources\n    }",
+      "label": "escoger la mejor sincronizacion automaticamente"
+    }
+  ]
+}

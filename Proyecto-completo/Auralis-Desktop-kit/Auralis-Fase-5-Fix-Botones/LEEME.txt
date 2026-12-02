@@ -1,0 +1,62 @@
+AURALIS 3.0 — FASE 5 / CORRECCIÓN DE BOTONES DUPLICADOS
+========================================================
+
+QUÉ CORRIGE
+- Elimina los dos iconos circulares de Letras y Cola en la esquina inferior derecha
+  del reproductor inmersivo. Ya no duplican el selector superior.
+- Mantiene Portada | Letras | Cola como único control de cambio de vista.
+- En ventanas estrechas, el selector se muestra debajo de la barra superior
+  para no chocar con los controles de Windows.
+- Devuelve a la cola los 44 puntos de altura que se reservaban para los iconos.
+- Conserva letras sincronizadas, búsqueda, reproducción y fases anteriores.
+
+REQUISITOS
+- Fase 5 (AuraScene) ya aplicada en el código.
+- Auralis Desktop Kit, código fuente Rust y Cargo instalados.
+- Cierra Auralis antes de copiar el nuevo ejecutable.
+
+INSTALACIÓN EN POWERSHELL (NO requiere cambiar ExecutionPolicy)
+1) Extrae este ZIP de modo que la carpeta 'Auralis-Fase-5-Fix-Botones'
+   quede dentro de C:\Users\<TU_USUARIO>\Desktop\Auralis-Desktop-kit.
+2) Abre PowerShell y pega lo siguiente, todo junto:
+
+cd "$HOME\Desktop\Auralis-Desktop-kit"
+$ErrorActionPreference = 'Stop'
+$root = (Get-Location).Path
+$proyecto = Join-Path $root 'fuente\BitChord-PC-Official-rust-2.0'
+$archivo = Join-Path $proyecto 'src\ui\nowplaying.rs'
+$parche = Join-Path $root 'Auralis-Fase-5-Fix-Botones\src\ui\nowplaying.rs'
+$portable = Join-Path $root 'Auralis-Portable\auralis.exe'
+if (!(Test-Path $archivo) -or !(Test-Path $parche) -or !(Test-Path $portable)) { throw 'No se encuentra el proyecto, el parche o Auralis portable' }
+$respaldo = Join-Path $root ('Respaldo-Fix-Botones-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $respaldo -ErrorAction Stop | Out-Null
+Copy-Item $archivo (Join-Path $respaldo 'nowplaying.rs') -ErrorAction Stop
+Copy-Item $portable (Join-Path $respaldo 'auralis.exe') -ErrorAction Stop
+Copy-Item $parche $archivo -Force -ErrorAction Stop
+Push-Location $proyecto
+try {
+    cargo build --release --locked --target x86_64-pc-windows-msvc
+    if ($LASTEXITCODE -ne 0) {
+        Copy-Item (Join-Path $respaldo 'nowplaying.rs') $archivo -Force
+        throw 'Compilación fallida: código anterior restaurado; el EXE anterior se conserva.'
+    }
+    $resultado = Join-Path $proyecto 'target\x86_64-pc-windows-msvc\release\auralis.exe'
+    if (!(Test-Path $resultado)) { throw 'No apareció auralis.exe' }
+    Copy-Item $resultado $portable -Force -ErrorAction Stop
+} finally { Pop-Location }
+explorer (Join-Path $root 'Auralis-Portable')
+
+CÓMO COMPROBARLO
+- Abre el auralis.exe de Auralis-Portable.
+- Ve a la pantalla inmersiva: deben aparecer Portada, Letras y Cola.
+- Las dos burbujas de la esquina inferior derecha deben haber desaparecido.
+- Selecciona Letras y Cola; comprueba que ambas siguen funcionando.
+- Reduce la ventana y comprueba que el selector se desplaza bajo el encabezado.
+
+PARA REVERTIR
+Restaura desde Respaldo-Fix-Botones-... los archivos nowplaying.rs y auralis.exe.
+
+NOTAS
+- Este ZIP contiene el PARCHE FUENTE, NO un .exe compilado. Debes compilar en Windows.
+- El cambio fue revisado estáticamente. No fue compilado ni probado en Windows aquí.
+- GPL-3.0-only. Se conservan las licencias y atribuciones del proyecto original.

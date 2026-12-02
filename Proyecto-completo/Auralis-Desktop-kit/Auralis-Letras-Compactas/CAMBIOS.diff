@@ -1,0 +1,33 @@
+--- a/src/ui/karaoke.rs
++++ b/src/ui/karaoke.rs
+@@ -209,7 +209,12 @@
+         // (romanization, translation, spacing), so the theme keeps its proportions.
+         // Whole points: every new size fills the font atlas again (it never shrinks),
+         // and resizing the window would otherwise make one per pixel of width.
+-        let rounded = (size * scale).round().max(1.0);
++        // Auralis: compact immersive lyrics. Large themes may request 60-70 pt;
++        // keep the base at 32 pt (similar to Apple Music's readable desktop size).
++        // The listener's Settings > Lyrics > Text size multiplier still applies,
++        // and the romanization, translation and spacing follow proportionally.
++        const AURALIS_LYRIC_BASE_MAX: f32 = 32.0;
++        let rounded = (size.min(AURALIS_LYRIC_BASE_MAX) * scale).round().max(1.0);
+         rem *= rounded / size;
+         size = rounded;
+         let glow = s.glow.clamp(0.0, 1.0);
+--- a/src/ui/nowplaying.rs
++++ b/src/ui/nowplaying.rs
+@@ -869,7 +869,13 @@
+         ui.label(egui::RichText::new("These lyrics aren't synced").font(theme::regular(13.0)).color(theme::text_faint()));
+         ui.add_space(14.0);
+         let style = &app.look().lyrics;
+-        let size = (32.0 * style.size.clamp(0.6, 1.6)).min(rect.width() / 12.5).max(18.0);
++        // Auralis: unsynchronised lyrics use the same compact typography.
++        // Respect Settings > Lyrics > Text size instead of fixing a giant font.
++        let size = (32.0 * style.size.clamp(0.6, 1.6))
++            .min(30.0)
++            .min(rect.width() / 12.5)
++            * app.lyric_prefs.text_scale;
++        let size = size.clamp(16.0, 54.0);
+         for l in &lyrics.lines {
+             let font = theme::lyric_font_for(&style.font, style.weight, size, &l.text);
+             let color = theme::with_alpha(Color32::WHITE, 0.85);

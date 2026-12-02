@@ -1,0 +1,44 @@
+AURALIS FASE 16 - VOZ OFICIAL (PIPER) - WINDOWS 10/11 x64
+
+QUE HACE
+1. Sustituye la voz del sintetizador de Windows por un modelo neuronal Piper.
+2. El DJ y su voz vienen ACTIVADOS de manera predeterminada en una instalacion nueva.
+   Si el usuario los desactivo antes, se respeta la preferencia.
+3. Elimina la barrera de 25 segundos y los contadores visibles.
+4. En modo DJ presenta la primera cancion, luego interviene tras cada 7-10 canciones
+   reproducidas. En escucha normal, interviene ocasionalmente tras ese intervalo.
+5. Descarga motor y modelo una sola vez desde sus fuentes oficiales (~140 MB).
+   Los archivos se instalan junto al EXE en la carpeta 'voice'. Funcionan SIN internet.
+6. Actualiza Auralis-Portable y la instalacion del usuario.
+7. Inserta la carpeta voice en el script Inno Setup Auralis-Fase-7/Auralis.iss.
+   Debes COMPILAR DE NUEVO el instalador para que otras PCs reciban la voz.
+
+INSTRUCCIONES
+- Extrae esta carpeta dentro de Auralis-Desktop-kit.
+- Cierra Auralis desde el icono de bandeja: clic derecho > Salir.
+- Abre PowerShell en Auralis-Desktop-kit y revisa el contenido:
+  Get-Content .\Auralis-Fase-16-Voz-Oficial\APLICAR-FASE16.ps1
+- Da permiso temporal al proceso si Windows lo bloquea:
+  Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+  Unblock-File .\Auralis-Fase-16-Voz-Oficial\APLICAR-FASE16.ps1
+- Ejecuta:
+  .\Auralis-Fase-16-Voz-Oficial\APLICAR-FASE16.ps1
+
+REQUISITOS
+- Rust/MSVC cargo instalado como en las fases anteriores.
+- Conexion a internet para la descarga inicial y espacio disponible (~500 MB temporales).
+- Distribucion de la voz conforme a CC BY-SA 4.0; conserva LICENCIAS-VOZ.txt.
+- Windows x64 para el motor Piper de este paquete.
+
+NOTAS
+La voz es espanola de Argentina, femenina y de calidad HIGH; no es Fish Audio.
+Todavia usa frases dinamicas basadas en plantillas, no texto generado por una IA LLM.
+El ZIP no incluye los binarios del motor ni el modelo de 114 MB. El instalador los descarga,
+los coloca en las DOS versiones de Auralis y deja el proyecto listo para un nuevo setup.
+No se ha podido validar la compilacion en Windows desde este entorno.
+
+PUBLICAR PARA OTRA PC
+Despues de validar Auralis, revisa y ejecuta:
+  Get-Content .\Auralis-Fase-16-Voz-Oficial\CREAR-INSTALADOR-CON-VOZ.ps1
+  .\Auralis-Fase-16-Voz-Oficial\CREAR-INSTALADOR-CON-VOZ.ps1
+Requiere Inno Setup 6. El instalador recompilado lleva el modelo dentro y la voz ya activada.

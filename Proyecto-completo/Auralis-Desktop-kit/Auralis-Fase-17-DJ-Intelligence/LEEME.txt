@@ -1,0 +1,91 @@
+AURALIS — FASE 17: DJ INTELLIGENCE
+===================================
+
+QUE CAMBIA
+-----------
+- Auralis DJ usa un modelo de IA local para redactar sus presentaciones.
+- Los comentarios se basan en: cancion y artista por comenzar, algunos registros
+  de escuchas recientes, cantidad de repeticiones y si la cancion es favorita.
+- El modelo NO oye ni analiza el audio. No recibe letras, claves ni cookies.
+- La IA selecciona palabras; el motor Piper (Fase 16) sigue dando voz.
+- El DJ mantiene su intervalo de 7-10 canciones y habla ANTES de empezar
+  la siguiente pista, no a mitad. Si la IA falla, utiliza el texto conocido.
+- La voz y la funcion de IA estan activadas por defecto y pueden apagarse en Ajustes.
+- No hay indicador de conteo ni requisito de 25 segundos para que hable el DJ.
+
+REQUISITOS
+----------
+1. Auralis Fase 16 o Fase 16.1 instalada en la ruta estandar del kit.
+2. Windows 10/11, Rust/Cargo, voz Piper ya incorporada.
+3. Opcional para IA generativa: Ollama y modelo qwen2.5:1.5b (986 MB aprox.).
+
+PASO 1 - COMPILAR AURALIS
+------------------------
+Copia la carpeta Auralis-Fase-17-DJ-Intelligence dentro de
+C:\Users\Fabriznx\Desktop\Auralis-Desktop-kit
+
+Cierra Auralis COMPLETAMENTE desde su icono en la bandeja > Salir.
+
+En PowerShell:
+  cd "$HOME\Desktop\Auralis-Desktop-kit"
+  Get-Content .\Auralis-Fase-17-DJ-Intelligence\APLICAR-FASE17.ps1
+  Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+  Unblock-File .\Auralis-Fase-17-DJ-Intelligence\APLICAR-FASE17.ps1
+  .\Auralis-Fase-17-DJ-Intelligence\APLICAR-FASE17.ps1
+
+El script valida la fuente, crea respaldo y actualiza ambos EXE si Cargo compila.
+Si alguna etapa falla intenta restaurar fuente y ejecutables anteriores.
+
+PASO 2 - INSTALAR EL MOTOR DE IA LOCAL (SOLO UNA VEZ)
+-----------------------------------------------------
+Descarga Ollama desde https://ollama.com/download y ejecuta su instalador.
+Abre una PowerShell NUEVA y verifica:
+  ollama --version
+
+Despues descarga el modelo de IA local:
+  ollama pull qwen2.5:1.5b
+
+O bien ejecuta el script opcional incluido:
+  Get-Content .\Auralis-Fase-17-DJ-Intelligence\CONFIGURAR-IA-LOCAL.ps1
+  Unblock-File .\Auralis-Fase-17-DJ-Intelligence\CONFIGURAR-IA-LOCAL.ps1
+  .\Auralis-Fase-17-DJ-Intelligence\CONFIGURAR-IA-LOCAL.ps1
+
+Asegurate de que Ollama este abierto; si no, en otra consola:
+  ollama serve
+
+El EXE y la voz Piper pueden distribuirse juntos, pero el modelo Ollama
+se instala por separado en cada PC en esta fase. Una version futura
+podria empaquetar la IA offline, con instalador y licencias revisadas.
+
+COMO PROBAR
+-----------
+1. Auralis > Ajustes > Auralis DJ > Comentarios con IA local: activado.
+2. Pulsa Iniciar DJ. Presentara la primera cancion y la reproducira luego.
+3. La siguiente intervencion ocurre al cambiar de pista tras 7-10 canciones.
+4. Pulsa Probar DJ para probar solo Piper (no genera una nueva locucion IA).
+5. Para saber que esta funcionando la IA, apaga temporalmente Ollama y
+   compara la locucion siguiente: deberia usar los comentarios basicos.
+
+LIMITACIONES Y PRIVACIDAD
+------------------------
+- Ollama genera comentarios, no selecciona las canciones. Auralis Discover
+  y la cola siguen decidiendo que canciones realmente existen y se reproducen.
+- La IA es local: Auralis hace POST solamente a 127.0.0.1:11434/api/generate.
+  No envia tus datos musicales a un servicio de lenguaje remoto.
+- Puede cometer errores. Sus comentarios se limitan en longitud y se le pide
+  basarse solo en metadatos conocidos; en caso de respuesta invalida se usa
+  la presentacion segura.
+- Si un modelo local tarda >12 segundos en responder, se usa la locucion basica.
+- La primera generacion puede retrasarse por la carga del modelo; usar 1.5B.
+- No uses un servicio que exponga 11434 a Internet. El DJ solo necesita localhost.
+- No requiere claves de pago ni suscripciones. Ollama y el modelo tienen licencias
+  propias; revisalas si redistribuyes los componentes.
+
+COMPATIBILIDAD
+--------------
+Este script acepta los archivos dj.rs oficiales de Fase 16 y 16.1 (hash exacto).
+Si el codigo se ha modificado a mano, se detiene para no sobrescribir tus cambios.
+Con la Fase 16 original tambien agrega el enganche de voz previo a la pista.
+
+No se ha compilado este parche en Windows durante la preparacion del ZIP.
+La prueba definitiva debe realizarse en tu PC con Cargo.

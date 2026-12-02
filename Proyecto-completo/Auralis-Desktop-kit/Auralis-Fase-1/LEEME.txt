@@ -1,0 +1,46 @@
+AURALIS DESKTOP — FASE 1 / NUEVA INTERFAZ
+Parche de código fuente para Auralis 2.0.1, derivado de BitChord PC Official Rust 2.0.
+Licencia GPL-3.0: conservar créditos y licencia del proyecto original.
+
+Cambios:
+- Marca Auralis, navegación agrupada y accesos a Me gusta e Historial.
+- Barra de búsqueda fija con sugerencias existentes.
+- Filtros locales por canciones, artistas, álbumes y playlists; los números
+  corresponden a resultados recibidos, no al catálogo completo.
+- Vista destacada adaptable y tarjetas musicales con paneles Liquid Glass.
+- Nuevo encabezado de inicio y accesos a descubrimiento, favoritos e historial.
+- Incluye theme.rs y preset.rs de la actualización Liquid Glass anterior.
+- No modifica backend, dependencias, autenticación ni motor musical.
+- No incluye todavía Insights, nuevo reproductor ni personalización de fase 2.
+
+INSTALACIÓN (Windows PowerShell, desde Auralis-Desktop-kit)
+Cierra Auralis. Extrae este ZIP dentro de Auralis-Desktop-kit de forma que exista
+Auralis-Fase-1\src\ui\shell.rs. No vuelvas a ejecutar COMPILAR.ps1.
+
+$proyecto = '.\fuente\BitChord-PC-Official-rust-2.0'
+$parche = '.\Auralis-Fase-1\src'
+if (!(Test-Path "$proyecto\Cargo.toml") -or !(Test-Path "$parche\ui\shell.rs")) { throw 'Revisa las carpetas.' }
+$respaldo = Join-Path (Get-Location).Path ('Respaldo-Fase1-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $respaldo -ErrorAction Stop | Out-Null
+Copy-Item "$proyecto\src" $respaldo -Recurse -ErrorAction Stop
+Copy-Item '.\Auralis-Portable' $respaldo -Recurse -ErrorAction Stop
+Copy-Item $parche -Destination $proyecto -Recurse -Force -ErrorAction Stop
+Push-Location $proyecto
+try {
+    cargo build --release --locked --target x86_64-pc-windows-msvc
+    if ($LASTEXITCODE -ne 0) { throw 'No se actualizo el EXE; revisa el error de Cargo.' }
+    Copy-Item '.\target\x86_64-pc-windows-msvc\release\auralis.exe' "$respaldo\..\Auralis-Portable\auralis.exe" -Force -ErrorAction Stop
+} finally { Pop-Location }
+explorer .\Auralis-Portable
+
+PRUEBAS MANUALES
+1. Abrir EXE sin iniciar sesión. Revisar barra lateral y buscador en Inicio.
+2. Buscar un artista/canción con Enter; comprobar filtros y reproducción compatible.
+3. Abrir y cerrar cola, cambiar tamaño y probar modo claro/oscuro.
+4. Abrir biblioteca y ajustes; comprobar navegación atrás y adelante.
+5. Revisar que el ejecutable anterior siga en Respaldo-Fase1-...
+
+Revisión estática de referencias y empaquetado: realizada.
+Compilación y prueba visual Windows: pendientes. Este ZIP no contiene un EXE.
+La integración musical original no es oficial y la autenticación sigue pendiente de auditoría;
+no conectes tu cuenta principal hasta revisarla. No se piden nuevas credenciales ni permisos.

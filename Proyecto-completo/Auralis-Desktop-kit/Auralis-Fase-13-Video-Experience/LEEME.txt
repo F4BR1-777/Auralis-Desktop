@@ -1,0 +1,39 @@
+AURALIS — FASE 13: VIDEO EXPERIENCE (PROTOTIPO)
+
+Incluye una pestaña «Video» en el reproductor inmersivo.
+Cuando la canción está marcada por YouTube Music como videoclip, un botón abre
+el reproductor OFICIAL de YouTube en una ventana secundaria de Auralis (WebView2).
+No es una reproducción incrustada dentro del mismo panel egui; es un primer paso
+seguro que usa un proceso separado (como las ventanas de inicio de sesión existentes).
+
+ANTES DE USAR:
+- Tener Fase 11 y Fase 12 instaladas y compilando en Windows 10 de 64 bits.
+- Descomprimir el directorio Auralis-Fase-13-Video-Experience junto a fuente/ y Auralis-Portable/.
+- Revisar APLICAR-FASE13.ps1 antes de ejecutarlo.
+- Cerrar Auralis completamente (icono de bandeja > Salir).
+
+PowerShell:
+  cd "$HOME\Desktop\Auralis-Desktop-kit"
+  Get-Content .\Auralis-Fase-13-Video-Experience\APLICAR-FASE13.ps1
+  Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+  Unblock-File .\Auralis-Fase-13-Video-Experience\APLICAR-FASE13.ps1
+  .\Auralis-Fase-13-Video-Experience\APLICAR-FASE13.ps1
+
+FUNCIONAMIENTO:
+- Portada, Letras, Video, Cola aparecen en el modo inmersivo.
+- Abrir videoclip pausa el audio de Auralis para no duplicarlo.
+- El video NO se inicia hasta hacer clic en reproducir en el reproductor de YouTube.
+- Solo se habilita el botón si el elemento está marcado como videoclip.
+- Al salir de la pestaña Video se cierra la ventana secundaria.
+- Si un video no permite reproductores incrustados, usar «Buscar videoclip en YouTube».
+- El modo Karaoke NO se sincroniza aún con el reloj de los videoclips.
+
+LIMITACIONES:
+- No se garantiza que YouTube permita el iframe para todos los videos.
+- No se reutiliza ni transmite ninguna cookie de la sesión de YouTube Music.
+- No se extraen, alteran ni descargan archivos de video.
+- La ventana de video es secundaria, no dibujada dentro del panel principal egui.
+- Al cerrar el video, vuelve a Auralis y presiona Play para reanudar la música.
+- Rust debe compilar en tu Windows; no se ha ejecutado la compilación en este entorno.
+
+Auralis es código derivado bajo GPL-3.0; conserva licencias y atribuciones.

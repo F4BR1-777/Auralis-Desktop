@@ -1,0 +1,42 @@
+AURALIS FASE 14.2 - DJ AUTOMATICO
+================================
+
+Este parche corrige un problema de la Fase 14.1 ya instalada.
+
+CAMBIOS
+- Cuenta 25 segundos de escucha REAL por pista (no la posicion del buscador).
+- Al llegar a tres canciones validas, muestra "3/3".
+- Habla AUTOMATICAMENTE cuando empieza la siguiente cancion.
+- Si el audio aun carga o se esta mezclando, espera al inicio real.
+- Ya no pierde la presentacion por fallar la ventana de 1 a 20 segundos.
+- Se puede ver el progreso en Ajustes > Auralis DJ.
+- Solicita al backend los resultados de Descubrir aunque no hayas abierto esa pagina.
+- No llama recomendacion a la siguiente cancion de la cola: solo sugiere pistas
+  reales del resultado Descubrir. Si no hay datos, lo dice expresamente.
+- Mantiene la voz local de Windows, opcion desactivable y boton "Probar DJ".
+
+INSTALACION
+1. Debes tener instalada y funcionando la Fase 14.1 (Ajustes > Auralis DJ).
+2. Extrae esta carpeta en Auralis-Desktop-kit.
+3. Cierra la aplicacion por completo desde la bandeja de Windows > Salir.
+4. Revisa el script con:
+     Get-Content .\Auralis-Fase-14-2-DJ-Automatico\APLICAR-FASE14-2.ps1
+5. Desbloquea este script tras revisarlo:
+     Unblock-File .\Auralis-Fase-14-2-DJ-Automatico\APLICAR-FASE14-2.ps1
+6. Ejecuta:
+     .\Auralis-Fase-14-2-DJ-Automatico\APLICAR-FASE14-2.ps1
+
+PRUEBA
+- Activa Auralis DJ y Voz del DJ.
+- Reproduce 3 pistas y escucha 25 segundos de cada una sin pausar.
+- En Ajustes veras "1 de 3", "2 de 3", "3/3".
+- Al comenzar la cuarta pista, el DJ deberia hablar sin presionar "Probar DJ".
+- Si no hay nuevas recomendaciones, puede hablar igualmente, pero sin inventarlas.
+- Para probar la voz por separado, utiliza el boton "Probar DJ".
+
+Este ZIP solo incluye una actualizacion de fuente Rust y un script PowerShell.
+No contiene un EXE precompilado. Crea backups y solo copia EXEs tras build exitoso.
+No ha sido compilado ni probado en un equipo Windows en esta sesion.
+
+PENDIENTE: integracion de una app TTS externa. Necesitamos su nombre/version
+para elegir una API o metodo de integracion adecuado.

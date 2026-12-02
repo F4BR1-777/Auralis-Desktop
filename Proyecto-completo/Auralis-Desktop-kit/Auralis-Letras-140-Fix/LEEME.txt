@@ -1,0 +1,37 @@
+AURALIS - FIX DE LETRAS 140% + GLASS PADDING
+=============================================
+
+Este parche conserva Auralis nativo y las fases 1-6.
+Requisitos: fases actuales y Auralis-Letras-Visibles-v3 ya aplicado.
+
+CAMBIOS
+- El tamaño de letras que veías en 140% pasa a ser fijo. No depende del porcentaje guardado antes.
+- Desaparece la fila Text size de Settings > Lyrics.
+- Se mantienen Timing offset, Word-synced trim y Line-synced trim.
+- Letras de arriba (ya cantadas): gris suave y ligeramente borrosas, sin desaparecer.
+- Letras de abajo: mantienen su difuminado.
+- La línea activa sigue nítida, con karaoke sincronizado.
+- Panel de letras con márgenes interiores responsivos: 16-32 pt a los lados y 12-28 pt arriba/abajo.
+- No se modifican búsqueda, motor musical, login, cola ni favoritos.
+
+INSTALAR EN WINDOWS
+1) Cierra Auralis, también desde el icono de la bandeja.
+2) Extrae este ZIP en C:\Users\Fabriznx\Desktop\Auralis-Desktop-kit\
+3) Abre PowerShell en Auralis-Desktop-kit y revisa el script:
+
+   Get-Content .\Auralis-Letras-140-Fix\APLICAR-LETRAS-140.ps1
+
+4) Si reconoces el script, desbloquea solo el archivo y ejecútalo:
+
+   Unblock-File .\Auralis-Letras-140-Fix\APLICAR-LETRAS-140.ps1
+   .\Auralis-Letras-140-Fix\APLICAR-LETRAS-140.ps1
+
+Si PowerShell sigue bloqueando scripts, usa la configuración temporal de tu sesión:
+
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+
+La primera compilación tras el cambio podrá tomar tiempo. Si termina correctamente, se actualiza Auralis-Portable y, si existe, la instalación en AppData/Local/Programs/Auralis del acceso directo del escritorio.
+
+ANTES DE COMPILAR el script verifica que los patrones esperados existan. Hace respaldos del código y EXE antes de cambiar nada y restaura si falla la compilación. No solicita contraseña ni modifica tus datos de YouTube.
+
+AVISO: no disponemos del compilador de Rust para Windows aquí: se ha probado estáticamente la correspondencia de los cambios con la versión previa, pero debes compilar y probar el resultado en Windows.

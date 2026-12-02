@@ -1,0 +1,46 @@
+AURALIS — FASE 9: DESCUBRIR + LETRAS LIMPIAS
+===========================================
+
+Compatibilidad: proyecto Auralis-Desktop-kit en Windows 10/11, despues de las fases anteriores, incluidas Letras 140 y Fase 8 Smart Karaoke.
+No incluye un EXE precompilado. Necesita Rust/Cargo y Visual C++ Build Tools como las fases previas.
+
+CAMBIOS
+- Descubrir: crea una seleccion de canciones relacionadas a partir de radios de YouTube Music de hasta tres semillas relevantes.
+- Prioriza las canciones reproducidas recientemente, frecuentemente y las marcadas como Me gusta.
+- Registra solo canciones reproducidas de verdad al menos 25 segundos, sin grabar ni analizar audio.
+- Mantiene solo las ultimas 200 canciones diferentes en la configuracion LOCAL de Auralis.
+- Nuevos lanzamientos: presenta canciones obtenidas directamente de hasta tres albumes recientes de YouTube Music.
+- No inventa nombres ni fechas de lanzamiento. Algunas secciones pueden estar vacias si YouTube Music no devuelve resultados.
+- Incluye control de privacidad en Ajustes > Descubrir: desactivar aprendizaje y borrar historial LOCAL de gustos.
+- Letras limpias: desactiva inicialmente la traduccion y romanizacion; las puedes reactivar manualmente.
+- Oculta SOLAMENTE la fila de voces secundarias si la fuente las etiqueta explicitamente como background vocals (bg).
+- No elimina, filtra ni reescribe palabras de la letra original. Si la fuente incluye un 'uah' sin etiquetar, permanecera visible.
+- Mueve la transcripcion generada por IA a opt-in en la migracion inicial. La fuente original es la predeterminada si esta disponible.
+- Conserva los efectos de sincronizacion, el tamano fijo 140%, el blur y el padding de las fases previas.
+- No requiere enviar historial completo a servicios de IA; los IDs de hasta 3 semillas se solicitan a YouTube Music para radios similares.
+- NO es un modelo de IA generativa: es un recomendador local de preferencias con resultados del proveedor.
+
+INSTALACION
+1. Descomprime el ZIP como carpeta Auralis-Fase-9-Discover-Lyrics dentro de Auralis-Desktop-kit.
+2. Cierra Auralis (incluida la bandeja de Windows).
+3. Abre PowerShell normal (no hace falta ser Administrador).
+4. Ejecuta:
+   cd "$HOME\Desktop\Auralis-Desktop-kit"
+   Get-Content .\Auralis-Fase-9-Discover-Lyrics\APLICAR-FASE9.ps1
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   Unblock-File .\Auralis-Fase-9-Discover-Lyrics\APLICAR-FASE9.ps1
+   .\Auralis-Fase-9-Discover-Lyrics\APLICAR-FASE9.ps1
+5. Abre el icono instalado de Auralis en el escritorio.
+
+PROTECCION
+- Revisa el script antes de ejecutarlo.
+- Primero valida los patrones de codigo y crea respaldo; si algo no coincide, no modifica archivos.
+- Si falla la compilacion, restaura fuente y EXEs respaldados.
+- Si los EXEs instalados estan bloqueados por otro proceso, cierra Auralis y vuelve a ejecutar.
+- No desactives Defender ni cambies la politica global de Windows.
+
+LIMITACIONES Y VALIDACION
+El parche esta preparado por inspeccion del codigo y de los cambios de fases previas.
+No se ha podido compilar para Windows desde este entorno. Valida compilacion y funcionamiento en tu PC.
+Las recomendaciones no garantizan que toda cancion sea desconocida o recien publicada; los estrenos salen de la pagina de nuevos lanzamientos.
+Las voces secundarias SIN etiqueta de la fuente no se pueden distinguir con seguridad sin analisis de audio y letra autorizados.

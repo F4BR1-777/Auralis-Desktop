@@ -1,0 +1,12 @@
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const src=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+const match=src.match(/function parseYt\(raw\)\{[^\n]+\}/);
+assert.ok(match,'Parser should be present');
+const parse=vm.runInNewContext(`(${match[0]})`,{URL});
+assert.equal(parse('https://music.youtube.com/watch?v=abcdefghijk').video,'abcdefghijk');
+assert.equal(parse('https://youtu.be/abcdefghijk').video,'abcdefghijk');
+assert.equal(parse('https://www.youtube.com/playlist?list=PLabcdefgh').list,'PLabcdefgh');
+for(const url of ['javascript:alert(1)','https://music.youtube.com.evil.test/watch?v=abcdefghijk','http://youtube.com/watch?v=abcdefghijk','https://youtube.com@evil.test/watch?v=abcdefghijk','https://www.youtube.com/watch?v=bad','https://youtube.com:444/watch?v=abcdefghijk'])assert.equal(parse(url),null);
+console.log('9 pruebas de URL correctas.');

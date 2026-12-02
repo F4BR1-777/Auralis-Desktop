@@ -1,0 +1,44 @@
+AURALIS FASE 15 - MODO DJ REAL
+============================
+
+La Fase 14.2 decia recomendaciones en voz alta, pero el usuario tenia que
+anadir una cancion a la cola manualmente. Esta Fase 15 agrega Modo DJ.
+
+NUEVO COMPORTAMIENTO:
+- Ajustes > Auralis DJ > Iniciar DJ inicia una sesion nueva.
+- La sesion espera canciones reales del sistema Descubrir.
+- Auralis reemplaza la cola actual por una seleccion personalizada y la reproduce.
+- El DJ presenta con voz la primera pista y luego cada grupo de tres.
+- Las siguientes canciones suenan automaticamente; no hay que agregarlas a mano.
+- Antes de acabar la seleccion, busca mas canciones en Descubrir.
+- Finalizar DJ detiene la seleccion del DJ y deja sonar la cancion actual.
+- Si eliges una pista ajena a la sesion, vuelves al control manual.
+- Mantiene la correccion de instancias y la optimizacion de GPU anteriores.
+- La voz sigue usando sintesis de voz de Windows; NO es un LLM generativo.
+- Fish Audio requiere integracion independiente y autorizacion/configuracion.
+
+INSTALACION:
+- Requiere Fase 14.2 ya instalada y probada.
+- Descomprime esta carpeta en Auralis-Desktop-kit.
+- Sal completamente de Auralis mediante el icono de la bandeja > Salir.
+- Revisa el instalador PowerShell antes de ejecutarlo:
+    Get-Content .\Auralis-Fase-15-DJ-Real\APLICAR-FASE15.ps1
+- En esta sesion solamente:
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+    Unblock-File .\Auralis-Fase-15-DJ-Real\APLICAR-FASE15.ps1
+    .\Auralis-Fase-15-DJ-Real\APLICAR-FASE15.ps1
+
+Si falla la compilacion, restaura los Rust anteriores del respaldo.
+Solo copia ejecutables cuando cargo build --release --locked termina bien.
+
+PRUEBAS EN TU PC:
+1. Ajustes > Auralis DJ > Voz del DJ y Activar Auralis DJ.
+2. Pulsa Iniciar DJ; comprueba que cambia la cola por canciones reales.
+3. En la primera pista debe hacer una presentacion hablada (si hay voz local).
+4. Deja acabar pistas y comprueba que las siguientes suenan sin pulsar botones.
+5. Al comenzar el cuarto tema deberia presentar otra tanda de musica.
+6. Finalizar DJ debe dejar la cancion actual reproduciendose.
+7. Verifica que no hay audio doble ni otros procesos auralis.
+
+IMPORTANTE: Este paquete contiene CODIGO FUENTE y SCRIPT, no un EXE.
+No es posible compilar ni probar en Windows desde este entorno Linux.

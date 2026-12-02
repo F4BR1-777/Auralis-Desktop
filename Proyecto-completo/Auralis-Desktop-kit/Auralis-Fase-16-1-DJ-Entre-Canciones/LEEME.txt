@@ -1,0 +1,42 @@
+AURALIS FASE 16.1 - DJ ENTRE CANCIONES
+======================================
+
+Esta correccion evita que la voz del DJ interrumpa el comienzo de una cancion.
+En la Fase 16, el DJ esperaba hasta que el audio estuviera sonando y despues
+hablaba, lo que cortaba la nueva pista. Ahora se prepara la intervencion
+ANTES de iniciar la siguiente pista y la musica arranca cuando termina la voz.
+
+QUE CAMBIA
+- El DJ habla al arrancar una sesion DJ y aproximadamente cada 7-10 canciones.
+- La intervencion es ANTES de la siguiente cancion: no a los segundos de iniciarse.
+- El modo DJ desactiva Automix/crossfade temporalmente para no adelantar la
+  siguiente pista durante la transicion; los restaura al salir de la sesion.
+- La voz Piper y sus modelos siguen intactos, igual que las letras y Vulkan.
+- No hay contador de progreso visible.
+- El boton manual "Probar DJ" puede interrumpir una cancion a peticion del usuario.
+
+IMPORTANTE
+Este parche requiere la Fase 16 de la voz oficial y la estructura de Rust de
+la Fase 16. El script se negara a editar dj.rs si no coincide con esa fase.
+No se verifico la compilacion Windows desde este entorno. Si hay error en
+cargo, la copia de seguridad permite restaurar los archivos.
+
+INSTALACION
+1. Descomprime Auralis-Fase-16-1-DJ-Entre-Canciones dentro de Auralis-Desktop-kit.
+2. Cierra Auralis completamente desde la bandeja, opcion Salir.
+3. En PowerShell, desde Auralis-Desktop-kit, revisa el script:
+   Get-Content .\Auralis-Fase-16-1-DJ-Entre-Canciones\APLICAR-FASE16-1.ps1
+4. Permite la ejecucion temporal SOLO para esa terminal si es necesario:
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+5. Desbloquea y ejecuta:
+   Unblock-File .\Auralis-Fase-16-1-DJ-Entre-Canciones\APLICAR-FASE16-1.ps1
+   .\Auralis-Fase-16-1-DJ-Entre-Canciones\APLICAR-FASE16-1.ps1
+
+PENDIENTE FUTURA FASE IA
+- Usar metadatos de canciones, historial, likes y saltos para crear un
+  perfil de gustos mas preciso (solo datos que el usuario active).
+- Permitir un modelo de lenguaje opcional para que redacte intervenciones.
+- Piper (voz oficial) leera el texto generado; Piper por si solo no es IA
+  conversacional.
+- El modelo puede ser local (requiere descargar un modelo grande) o una API
+  de backend con autenticacion protegida y permiso para compartir datos.

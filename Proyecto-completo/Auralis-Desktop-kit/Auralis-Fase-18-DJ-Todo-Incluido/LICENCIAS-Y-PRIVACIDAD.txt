@@ -1,0 +1,10 @@
+Auralis Fase 18: NOTAS DE DISTRIBUCION
+=====================================
+- No incluir claves privadas de Fish Audio ni de ningun servicio en el instalador.
+- No incluir una voz obtenida de Fish Audio ni una voz clonada sin derechos expresos.
+- Qwen, llama.cpp, sherpa-onnx y Kokoro requieren sus atribuciones y avisos
+  de licencia correspondientes. Conserva los textos de licencia al redistribuir.
+- El comentario local usa metadatos de reproduccion; no transmite historial a
+  Ollama o Fish Audio. El catalogo musical mantiene sus propios terminos.
+- El motor de IA se ejecuta como subproceso local sin puertos ni claves.
+- Verifica funcionamiento en Windows limpio ANTES de publicar en GitHub.

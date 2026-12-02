@@ -1,0 +1,5 @@
+Auralis — corrección de la cola (fases 1 y 2)
+
+Se separa el panel Up next de la barra de título: margen superior de 64 puntos cuando los controles personalizados están visibles. Se elimina la reserva horizontal antigua de la cabecera de la cola. Los archivos se basan en la fase 1 y son compatibles con la fase 2, que solo modifica pages.rs y responses.rs. No cambia autenticación ni reproducción. Conservar los créditos y licencia del proyecto original.
+
+Cerrar Auralis, respaldar src/ui/mod.rs y src/ui/shell.rs, copiar los dos archivos incluidos a fuente/BitChord-PC-Official-rust-2.0/src/ui y compilar usando cargo build --release --locked --target x86_64-pc-windows-msvc. Sustituir el EXE portable solo si Cargo termina con éxito. Revisión estática; pendiente de prueba en Windows.

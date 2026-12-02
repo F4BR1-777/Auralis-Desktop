@@ -1,0 +1,33 @@
+AURALIS — LETRAS VISIBLES v3
+==========================
+
+Lo que cambia
+- Letras sincronizadas con tamaño base estable de 36 puntos cuando el ajuste Text size está en 100 %, independientemente del tema. En ventanas estrechas baja automáticamente para no cortar el texto.
+- Letras no sincronizadas con base de 34 puntos al 100 %.
+- Las letras YA CANTADAS permanecen encima con opacidad legible y sin desenfoque. Las siguientes quedan tenues con poco desenfoque.
+- Reducido el espacio vertical entre versos.
+- Se conserva la animación karaoke, sincronización, selector Portada / Letras / Cola, buscador, y fase 6.
+
+IMPORTANTE: el tamaño al 100 % permanece sin tener que tocar el porcentaje. El control de porcentaje se conserva por accesibilidad por si algún día deseas cambiarlo.
+
+REQUISITO: tener instalada la actualización anterior "Auralis — Letras Equilibradas v2" (base 36 pt), y tu proyecto fuente en Auralis-Desktop-kit.
+
+PASOS
+1. Cierra Auralis completamente (también desde la bandeja).
+2. Descomprime este ZIP dentro de Auralis-Desktop-kit. Quedará la carpeta Auralis-Letras-Visibles-v3.
+3. En PowerShell:
+
+   cd "$HOME\Desktop\Auralis-Desktop-kit"
+   Get-Content .\Auralis-Letras-Visibles-v3\APLICAR-LETRAS-VISIBLES.ps1
+
+4. Revisa el script; si confías en el contenido:
+
+   Unblock-File .\Auralis-Letras-Visibles-v3\APLICAR-LETRAS-VISIBLES.ps1
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   .\Auralis-Letras-Visibles-v3\APLICAR-LETRAS-VISIBLES.ps1
+
+5. Abre Auralis-Portable\auralis.exe después de que diga Finished `release` profile.
+
+Si falla la compilación, el script intenta restaurar fuentes y EXE desde su respaldo. No compartas credenciales ni cookies. No modifica el sistema de inicio de sesión.
+
+AVISO: Parche revisado estáticamente; no ha sido compilado ni probado visualmente en Windows en este entorno.

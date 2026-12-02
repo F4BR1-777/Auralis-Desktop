@@ -1,0 +1,108 @@
+--- Fase5/nowplaying.rs
++++ Fase5-Fix/nowplaying.rs
+@@ -5,7 +5,7 @@
+ use egui::{Color32, Rect, Sense, Ui, Vec2, pos2, vec2};
+ 
+ use super::widgets::{self, icon_button, named, text_at};
+-use super::{Action, App, NpTab, Repeat, glyphs, karaoke};
++use super::{Action, App, NpTab, Repeat, karaoke};
+ use crate::lyrics::{Lyrics, Sync, SyncKind};
+ use crate::shader::Params;
+ use crate::theme::{self, icon};
+@@ -139,13 +139,19 @@
+     }
+ }
+ 
+-/// The wide-screen scene selector deliberately lives between the close control and
+-/// Windows title-bar buttons. Narrow windows keep the original bottom-right toggles.
++/// Single navigation for all window sizes. On a wide window it occupies the title
++/// row; on a narrower window it moves below the title row and the content makes
++/// room for it. No redundant bottom-right Lyrics / Queue toggles are necessary.
+ fn scene_selector(app: &mut App, ui: &mut Ui, header: Rect) {
+-    if header.width() < 820.0 {
++    let compact = header.width() < 820.0;
++    // Keep the tab switcher usable even in compact layouts and avoid crossing
++    // the title-bar buttons (which are on the row above in compact mode).
++    let width = (header.width() - 24.0).min(298.0);
++    if width < 170.0 {
+         return;
+     }
+-    let outer = Rect::from_center_size(header.center(), vec2(298.0, 38.0));
++    let top = if compact { header.bottom() + 9.0 } else { header.center().y - 19.0 };
++    let outer = Rect::from_min_size(pos2(header.center().x - width / 2.0, top), vec2(width, 38.0));
+     ui.painter().rect_filled(outer, 19.0, theme::with_alpha(Color32::from_rgb(17, 14, 27), 0.66));
+     ui.painter().rect_stroke(
+         outer,
+@@ -157,8 +163,8 @@
+     let active = view(app, ui.ctx());
+     for (idx, (tab, label)) in items.into_iter().enumerate() {
+         let r = Rect::from_min_size(
+-            pos2(outer.left() + 5.0 + idx as f32 * 96.0, outer.top() + 4.0),
+-            vec2(92.0, 30.0),
++            pos2(outer.left() + 5.0 + idx as f32 * ((width - 10.0) / 3.0), outer.top() + 4.0),
++            vec2((width - 10.0) / 3.0 - 4.0, 30.0),
+         );
+         let selected = active == tab;
+         let response = ui.interact(r, ui.scope_id().with(("auralis-aura-scene", idx)), Sense::click());
+@@ -299,7 +305,9 @@
+         }
+     });
+ 
+-    let content = Rect::from_min_max(pos2(area.left(), header.bottom() + 12.0), area.max);
++    // On narrow windows the only tab bar sits beneath the title row.
++    let content_top = header.bottom() + if header.width() < 820.0 { 58.0 } else { 12.0 };
++    let content = Rect::from_min_max(pos2(area.left(), content_top), area.max);
+     // The side panel (lyrics / up next) slides in and out when its chip is toggled. A
+     // song with no lyrics has no lyrics panel to show: it's the artwork instead, unless
+     // the panel was asked for and its "no lyrics" note is what's wanted.
+@@ -387,9 +395,9 @@
+             }
+             let rise = if panel_tab == tab { 18.0 * (1.0 - vis) } else { 0.0 };
+             let rect = rect.translate(vec2(0.0, rise));
+-            // Up next stops short of the player's bottom edge: the corner toggles are
+-            // painted after it and would otherwise land on its last row's buttons.
+-            let r = if tab == NpTab::UpNext { Rect::from_min_max(rect.min, pos2(rect.right(), rect.bottom() - 44.0)) } else { rect };
++            // The redundant corner toggles are gone, so the queue can use the full
++            // panel height (and no longer loses 44 points at the bottom).
++            let r = rect;
+             let mut rui = ui.new_child(egui::UiBuilder::new().max_rect(r));
+             rui.set_clip_rect(content.intersect(ui.clip_rect()));
+             rui.multiply_opacity(panel_vis * vis);
+@@ -403,36 +411,7 @@
+         }
+     }
+ 
+-    // Corner toggles, both bottom-right: up next in the corner, lyrics beside it. Each
+-    // lights up while its panel is the one showing; clicking the lit one returns to the
+-    // artwork alone.
+-    let accent = app.accent_color();
+-    let ink = |h: f32| theme::lerp_color(theme::text_dim(), theme::text(), h);
+-    let corner = |ui: &mut Ui, center: egui::Pos2, key: &str, name: &str| -> egui::Response {
+-        let r = Rect::from_center_size(center, Vec2::splat(34.0));
+-        let resp = ui.interact(r, ui.scope_id().with(("np-corner", key)), Sense::click());
+-        named(resp, name).on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand)
+-    };
+-    let r = corner(ui, pos2(area.right() - 64.0, area.bottom() - 20.0), "lyrics", "Lyrics");
+-    let h = theme::anim_bool(ui.ctx(), r.id.with("h"), r.hovered(), 0.15);
+-    let on = shown_tab == NpTab::Lyrics;
+-    ui.painter().circle_filled(r.rect.center(), 17.0, theme::glass(0.09 + 0.07 * h));
+-    glyphs::draw(ui, r.rect.center(), 18.0, if on { glyphs::LYRICS } else { glyphs::LYRICS_OFF }, if on { accent } else { ink(h) });
+-    if r.clicked() {
+-        if on {
+-            app.np_tab = NpTab::Art;
+-        } else {
+-            ask_lyrics(app, ui.ctx());
+-        }
+-    }
+-    let r = corner(ui, pos2(area.right() - 20.0, area.bottom() - 20.0), "queue", "Up next");
+-    let h = theme::anim_bool(ui.ctx(), r.id.with("h"), r.hovered(), 0.15);
+-    let on = app.np_tab == NpTab::UpNext;
+-    ui.painter().circle_filled(r.rect.center(), 17.0, theme::glass(0.09 + 0.07 * h));
+-    glyphs::draw(ui, r.rect.center(), 18.0, glyphs::QUEUE, if on { accent } else { ink(h) });
+-    if r.clicked() {
+-        app.np_tab = if on { NpTab::Art } else { NpTab::UpNext };
+-    }
++
+ }
+ 
+ /// Size of the artwork laid out in `col`: what is left once the sleeve's information,

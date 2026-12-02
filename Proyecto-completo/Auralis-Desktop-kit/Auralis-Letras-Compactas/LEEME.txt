@@ -1,0 +1,81 @@
+AURALIS 3.0 — LETRAS COMPACTAS (corrección visual)
+===================================================
+
+OBJETIVO
+En la pantalla inmersiva, reducir el tamaño de las letras sincronizadas
+para asemejarlo al tamaño legible de Apple Music, sin copiar contenidos
+musicales ni alterar la sincronización o el motor de audio.
+
+CAMBIOS
+- Letras sincronizadas: tamaño base máximo de 32 puntos (antes podía llegar
+  aproximadamente a 68 puntos según el tema).
+- Letras sin sincronizar: tamaño base máximo de 30 puntos.
+- Respeta la preferencia existente Settings > Lyrics > Text size.
+- Conserva la tipografía seleccionada, letras animadas, glow y efectos.
+- Conserva los botones de la fase 5 corregida (selector Portada / Letras / Cola).
+- No modifica el buscador, la conexión ni la reproducción.
+
+ALTERNATIVA SIN RECOMPILAR
+En Auralis: Settings > Lyrics > Text size > pulsa − hasta 60–70%.
+Si todavía se ve demasiado grande, aplica este parche.
+
+INSTALACIÓN (Windows / PowerShell, sin cambiar ExecutionPolicy)
+1. Cierra Auralis por completo, también desde la bandeja del sistema.
+2. Extrae este ZIP dentro de Auralis-Desktop-kit, de modo que exista
+   Auralis-Desktop-kit\Auralis-Letras-Compactas\src\ui\karaoke.rs
+3. Abre PowerShell y pega esto EN EL DIRECTORIO PRINCIPAL:
+
+cd "$HOME\Desktop\Auralis-Desktop-kit"
+$ErrorActionPreference = 'Stop'
+$raiz = (Get-Location).Path
+$proyecto = Join-Path $raiz 'fuente\BitChord-PC-Official-rust-2.0'
+$parche = Join-Path $raiz 'Auralis-Letras-Compactas\src\ui'
+$exe = Join-Path $raiz 'Auralis-Portable\auralis.exe'
+$archivos = @('karaoke.rs','nowplaying.rs')
+foreach ($f in $archivos) {
+    if (!(Test-Path (Join-Path $parche $f)) -or !(Test-Path (Join-Path $proyecto "src\ui\$f"))) {
+        throw "Archivo no encontrado: $f"
+    }
+}
+if (!(Test-Path $exe)) { throw 'Falta Auralis-Portable\auralis.exe' }
+$respaldo = Join-Path $raiz ('Respaldo-Letras-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $respaldo -ErrorAction Stop | Out-Null
+Copy-Item $exe (Join-Path $respaldo 'auralis.exe') -ErrorAction Stop
+foreach ($f in $archivos) {
+    Copy-Item (Join-Path $proyecto "src\ui\$f") (Join-Path $respaldo $f) -ErrorAction Stop
+}
+foreach ($f in $archivos) {
+    Copy-Item (Join-Path $parche $f) (Join-Path $proyecto "src\ui\$f") -Force -ErrorAction Stop
+}
+Push-Location $proyecto
+try {
+    cargo build --release --locked --target x86_64-pc-windows-msvc
+    if ($LASTEXITCODE -ne 0) { throw 'La compilación de Rust falló' }
+    $compilado = Join-Path $proyecto 'target\x86_64-pc-windows-msvc\release\auralis.exe'
+    if (!(Test-Path $compilado)) { throw 'No se encontró el EXE compilado' }
+    Copy-Item $compilado $exe -Force -ErrorAction Stop
+} catch {
+    foreach ($f in $archivos) {
+        Copy-Item (Join-Path $respaldo $f) (Join-Path $proyecto "src\ui\$f") -Force
+    }
+    throw
+} finally {
+    Pop-Location
+}
+explorer (Join-Path $raiz 'Auralis-Portable')
+
+PARA COMPROBAR
+- Abre auralis.exe y activa la pantalla inmersiva > Letras.
+- Las letras deben verse más pequeñas, con más líneas visibles.
+- Comprueba que las letras siguen sincronizadas con la canción.
+- Para ajustar el tamaño: Settings > Lyrics > Text size.
+- Si el instalador antiguo permanece instalado, este parche actualiza
+  Auralis-Portable, NO automáticamente la copia instalada en Archivos de programa.
+
+PARA REVERTIR
+- Recupera los dos .rs y auralis.exe desde Respaldo-Letras-... .
+
+NOTAS
+- Código fuente, NO ejecutable Windows compilado.
+- No se ha podido compilar ni probar en Windows desde este entorno.
+- GPL-3.0-only: se conservan los avisos y la licencia del proyecto base.

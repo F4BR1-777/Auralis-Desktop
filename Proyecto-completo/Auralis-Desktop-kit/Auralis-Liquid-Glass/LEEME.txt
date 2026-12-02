@@ -1,0 +1,14 @@
+AURALIS — Liquid Glass update (source patch, Windows x64)
+Based on Auralis Desktop 2.0.1 / BitChord PC, GPL-3.0-only. Original credits and license remain.
+This update is visual only. No changes to authentication, playback, search or downloads.
+Requires the existing prepared Auralis source tree. No new dependencies.
+Close Auralis; extract this folder inside Auralis-Desktop-kit.
+From that kit folder, run in PowerShell:
+  $proyecto = '.\fuente\BitChord-PC-Official-rust-2.0'
+  Copy-Item -Recurse -Path .\Auralis-Liquid-Glass\src -Destination $proyecto -Force
+  .\CREAR-EXE.ps1
+Select the built-in Auralis Liquid Glass preset under Appearance if needed.
+The existing compiled portable remains until Cargo completes and the existing script copies the new executable.
+This is a source patch, not a compiled executable. Windows compilation and rendering are not tested here.
+Glass uses rounded gradients, translucency and shadows; not Apple's optical refraction or true backdrop blur.
+The upstream login mechanism remains unaudited. Do not connect a primary Google account until independently reviewed.

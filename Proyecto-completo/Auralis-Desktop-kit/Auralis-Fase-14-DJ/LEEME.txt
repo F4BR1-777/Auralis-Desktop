@@ -1,0 +1,50 @@
+AURALIS FASE 14 - DJ LOCAL Y RECOMENDACIONES
+==========================================
+
+VERSION: parche experimental para Windows 10 / 11 (Rust, egui).
+
+Incluye:
+- Interruptor Ajustes > Auralis DJ, desactivado de fabrica.
+- Comentarios hablados en espanol con la voz local de Windows (si esta disponible).
+- Comentario automatico al empezar una pista tras 3 pistas escuchadas al menos 25 segundos cada una.
+- Recomendaciones reales de Descubrir (si cargado), o siguiente cancion de la cola.
+- Boton Probar DJ. Pausa temporalmente el audio principal para no duplicarlo.
+- Boton para agregar la recomendacion a la cola, sin cambiar tu playlist por sorpresa.
+- Tus preferencias se guardan en la configuracion local de Auralis.
+- Sin servicios externos de IA, grabacion de microfono ni nuevas claves API.
+
+NOTA: La primera version usa recomendaciones existentes y frases personalizadas,
+NO un modelo de lenguaje generativo. Su voz depende de las voces TTS instaladas
+en Windows. Sin una voz espanol instalada, Windows podria usar otra voz.
+
+COMO INSTALAR
+1. Descomprime la carpeta "Auralis-Fase-14-DJ" en Auralis-Desktop-kit.
+2. Cierra Auralis totalmente desde icono de bandeja > Salir.
+3. Abre PowerShell en Auralis-Desktop-kit.
+4. Revisa: Get-Content .\Auralis-Fase-14-DJ\APLICAR-FASE14.ps1
+5. Establece politica temporal si hiciera falta:
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+6. Desbloquea solo el script revisado:
+   Unblock-File .\Auralis-Fase-14-DJ\APLICAR-FASE14.ps1
+7. Ejecuta:
+   .\Auralis-Fase-14-DJ\APLICAR-FASE14.ps1
+8. Tras finalizar la compilacion, abre el icono habitual del escritorio,
+   entra en Ajustes > Auralis DJ, y activa la opcion.
+
+El parche respalda archivos y ejecutables en Respaldo-Auralis-DJ-<fecha>.
+Si falla una sustitucion o la compilacion, intenta restaurar los originales.
+No borres manualmente archivos de usuario. No cambies tus permisos de seguridad globales.
+
+PROBAR
+- Sin musica, abrir Ajustes > Auralis DJ: se muestra un interruptor.
+- Con una cancion reproduciendose, pulsar Probar DJ.
+- Escuchar 3 canciones diferentes mas de 25 segundos y pasar a una 4a:
+  el DJ deberia hablar al inicio y reanudar la musica al terminar.
+- Si no hay recomendaciones, abre Descubrir antes de probar.
+
+NOTAS DE COMPATIBILIDAD
+- Hecho para el arbol Rust usado en las fases anteriores, incluido el cliente
+  de video de Fase 13, porque no reemplaza el archivo del reproductor inmersivo.
+- No incluye instalador Inno Setup nuevo ni modifica GitHub automaticamente.
+- Requiere compilacion Rust x86_64-pc-windows-msvc en Windows.
+- Este paquete no esta compilado ni probado en el PC del usuario.

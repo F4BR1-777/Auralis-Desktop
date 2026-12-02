@@ -1,0 +1,49 @@
+AURALIS 3.0 / FASE 4 — INSIGHTS
+Derivado de BitChord PC Official Rust 2.0 (GPL-3.0). Conserva la licencia original.
+Requiere la fase 3. Parche de fuentes; no incluye ejecutable ni fuentes tipograficas.
+
+NUEVO
+- Pagina Insights desde la barra lateral y el inicio.
+- Tiempo de escucha estimado a partir de la posicion real del audio, no de las vistas de YouTube.
+- Una escucha se cuenta al llegar a 30 segundos de audio acumulados por generacion de reproduccion.
+- La medicion ignora pausas, grandes saltos de posicion y largos intervalos sin muestrear; es aproximada.
+- Rankings por tiempo de escucha de canciones y artistas, con hasta 10 resultados.
+- Actividad por bloques y resumen de 7, 30 y 365 dias moviles, en UTC.
+- Datos desde la instalacion de la fase 4; no importa historial anterior ni actividad movil.
+- Registro local por perfil de Windows (no separado por cuenta Google); retencion de 366 dias.
+- Se puede desactivar el registro o borrar los datos desde Insights. Persistencia mediante el almacenamiento de configuracion existente, en sus guardados normales.
+- No agrega llamadas de red, dependencias o cambios de autenticacion. No modifica la tipografia.
+
+INSTALACION (PowerShell normal; cerrar Auralis primero)
+Extraer el ZIP dentro de Auralis-Desktop-kit. Copiar y ejecutar el bloque siguiente completo.
+
+cd "$HOME\Desktop\Auralis-Desktop-kit"
+$root = (Get-Location).Path
+$proyecto = Join-Path $root 'fuente\BitChord-PC-Official-rust-2.0'
+$parche = Join-Path $root 'Auralis-Fase-4\src\ui'
+$archivos = @('mod.rs', 'pages.rs', 'shell.rs', 'insights.rs')
+if (!(Test-Path "$proyecto\Cargo.toml") -or !(Test-Path "$root\Auralis-Portable\auralis.exe")) { throw 'No se encuentra el proyecto compilado.' }
+if (!(Select-String -Path "$proyecto\src\ui\shell.rs" -Pattern 'Auralis Studio Deck' -Quiet)) { throw 'Aplica primero la fase 3.' }
+foreach ($f in $archivos) { if (!(Test-Path "$parche\$f")) { throw "Falta $f en el parche." } }
+$respaldo = Join-Path $root ('Respaldo-Fase4-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $respaldo -ErrorAction Stop | Out-Null
+Copy-Item "$proyecto\src" $respaldo -Recurse -ErrorAction Stop
+Copy-Item "$root\Auralis-Portable" $respaldo -Recurse -ErrorAction Stop
+foreach ($f in $archivos) { Copy-Item "$parche\$f" "$proyecto\src\ui\$f" -Force -ErrorAction Stop }
+Push-Location $proyecto
+try {
+    cargo build --release --locked --target x86_64-pc-windows-msvc
+    if ($LASTEXITCODE -ne 0) { throw 'Error de compilacion; se conserva el EXE anterior.' }
+    Copy-Item '.\target\x86_64-pc-windows-msvc\release\auralis.exe' "$root\Auralis-Portable\auralis.exe" -Force -ErrorAction Stop
+} finally { Pop-Location }
+explorer "$root\Auralis-Portable"
+
+PRUEBAS
+- Abrir Insights con el registro vacio, comprobar filtros y reproducir una pista por mas de 30 segundos.
+- Verificar que el tiempo no aumente durante la pausa; comprobar avance manual y cambio de pista.
+- Cerrar Auralis normalmente (no solo minimizar a bandeja) y volver a abrir para comprobar persistencia.
+- Desactivar registro y probar borrado con confirmacion. Los datos heredados del resto de la app no se modifican.
+- Pruebas Rust incluidas en insights.rs: cargo test --locked --target x86_64-pc-windows-msvc insights::tests
+- Revision estatica en el entorno actual; no se ha ejecutado Rust ni la interfaz Windows aqui.
+- Si falla, conservar el EXE anterior y restaurar src desde el respaldo; borrar insights.rs si se desea volver a la copia exacta anterior.
+- Autenticacion heredada no auditada: no conectar cuenta principal ni compartir cookies, tokens o contrasenas.

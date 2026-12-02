@@ -1,0 +1,38 @@
+AURALIS — FASE 10.1: foco de letras activas
+
+Esta actualización corrige un fallo visual específico detectado en src/ui/karaoke.rs:
+  - Un tema podía seguir aplicando desenfoque a una línea YA activa, por una
+    transición CSS aún en curso. Ahora la línea realmente cantada se pinta
+    sin blur y con opacidad completa mientras está activa.
+  - El desvanecimiento de salida se mantiene nítido durante su breve transición.
+  - Los marcadores instrumentales ya no se confunden con la línea cantada
+    para el resaltado visual.
+  - Las líneas anteriores y siguientes mantienen el desenfoque suave.
+  - NO altera las palabras ni los tiempos originales de los proveedores.
+  - La letra sigue en 140% y se conservan los márgenes de pantalla.
+
+IMPORTANTE: si el proveedor indica tiempos incorrectos, ningún cambio de blur
+puede corregir por sí solo la sincronización con la voz real.
+
+INSTALACIÓN
+1. Descomprime este ZIP directamente dentro de Auralis-Desktop-kit.
+2. Cierra Auralis también desde la bandeja del sistema.
+3. Revisa APLICAR-FASE10-1.ps1 antes de ejecutarlo.
+4. En PowerShell, dentro de Auralis-Desktop-kit:
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   Unblock-File .\Auralis-Fase-10-1-Letras-Activas\APLICAR-FASE10-1.ps1
+   .\Auralis-Fase-10-1-Letras-Activas\APLICAR-FASE10-1.ps1
+5. El script verifica las sustituciones, respalda, ejecuta prueba, compila
+   y actualiza automáticamente los EXE portable e instalado.
+
+DIAGNÓSTICO OPCIONAL (si persisten líneas borrosas):
+En PowerShell, después de cerrar Auralis:
+   $env:AURALIS_LYRICS_DEBUG='1'
+   & "$env:LOCALAPPDATA\Programs\Auralis\auralis.exe"
+Verás un pequeño rótulo al pie del panel de letras con el reloj, fuente y
+la línea activa. Captura solo el panel (sin información personal).
+Al abrir normalmente desde el escritorio no aparece el rótulo.
+
+RESULTADO DE VALIDACIÓN: este paquete fue comprobado estáticamente frente
+a fragmentos actuales del repositorio. No puede compilarse ni probarse
+en esta máquina sin el proyecto y dependencias de tu equipo Windows.

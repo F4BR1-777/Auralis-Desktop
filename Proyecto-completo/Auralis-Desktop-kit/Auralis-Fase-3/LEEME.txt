@@ -1,0 +1,54 @@
+AURALIS 3.0 / FASE 3 — STUDIO DECK
+Derivado de BitChord PC Official Rust 2.0 (GPL-3.0).
+Requiere fases 1 y 2 aplicadas. Incluye la correccion de la cola posterior a la fase 2.
+
+NUEVO
+- Reproductor flotante de ancho completo, con dos filas y espacio propio reservado.
+- Portada de 46 puntos y titulo/artistas a la izquierda; transporte centrado.
+- Boton de reproduccion destacado y coloreado segun el acento activo.
+- Cronometro transcurrido y duracion visibles, con linea de progreso independiente.
+- Favoritos, letras, cola y silencio accesibles mientras se cambia el volumen.
+- Volumen con deslizador permanente y porcentaje.
+- Se conservan los controladores de reproduccion, Automix, navegacion de artistas,
+  favoritos, letras, cola, MiniPlayer y la tipografia heredada.
+- Las otras pantallas, incluidas letras en pantalla completa, se mantienen para otras fases.
+- No agrega dependencias, fuentes, permisos ni cambios a la autenticacion.
+- Material simulado con mallas, degradados y reflejos; no es refraccion nativa de Apple.
+
+INSTALACION
+Cerrar Auralis. Extraer el ZIP en Auralis-Desktop-kit, de modo que exista
+Auralis-Fase-3\src\ui\shell.rs. Ejecutar el bloque siguiente en PowerShell normal.
+No volver a ejecutar COMPILAR.ps1, pues prepara la fuente otra vez.
+
+cd "$HOME\Desktop\Auralis-Desktop-kit"
+$root = (Get-Location).Path
+$proyecto = Join-Path $root 'fuente\BitChord-PC-Official-rust-2.0'
+$parche = Join-Path $root 'Auralis-Fase-3\src\ui'
+$archivos = @('shell.rs', 'mod.rs', 'pages.rs')
+if (!(Test-Path "$proyecto\Cargo.toml") -or !(Test-Path "$root\Auralis-Portable\auralis.exe")) { throw 'No se encuentra el proyecto compilado.' }
+if (!(Select-String -Path "$proyecto\src\ui\pages.rs" -Pattern 'auralis_home_tests' -Quiet)) { throw 'Aplica primero la fase 2.' }
+foreach ($f in $archivos) { if (!(Test-Path "$parche\$f")) { throw "Falta $f en el parche." } }
+$respaldo = Join-Path $root ('Respaldo-Fase3-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $respaldo -ErrorAction Stop | Out-Null
+Copy-Item "$proyecto\src" $respaldo -Recurse -ErrorAction Stop
+Copy-Item "$root\Auralis-Portable" $respaldo -Recurse -ErrorAction Stop
+foreach ($f in $archivos) { Copy-Item "$parche\$f" "$proyecto\src\ui\$f" -Force -ErrorAction Stop }
+Push-Location $proyecto
+try {
+    cargo build --release --locked --target x86_64-pc-windows-msvc
+    if ($LASTEXITCODE -ne 0) { throw 'Error de compilacion. Se conserva el EXE anterior.' }
+    Copy-Item '.\target\x86_64-pc-windows-msvc\release\auralis.exe' "$root\Auralis-Portable\auralis.exe" -Force -ErrorAction Stop
+} finally { Pop-Location }
+explorer "$root\Auralis-Portable"
+
+VERIFICACION
+Revisar con ventana normal y maximizada, claro/oscuro, con cola abierta/cerrada, con y sin
+pista, pausa/reproduccion, cambio de volumen, avance y apertura del modo inmersivo.
+Revision estatica y comprobacion numerica de geometria para 3273 anchos de ventana.
+No se ha ejecutado el compilador Rust ni comprobado la interfaz Windows en este entorno.
+No incluye ejecutable. Los cambios de autenticacion y su auditoria quedan pendientes.
+No conectar la cuenta principal hasta que la autenticacion heredada haya sido auditada.
+No se deben proporcionar contrasenas, tokens ni cookies a terceros.
+Si falla la compilacion, permanece el EXE anterior; las fuentes se pueden restaurar
+copiando la carpeta src del respaldo sobre la fuente, con Auralis cerrado.
+Conservar la licencia y creditos originales.

@@ -1,0 +1,36 @@
+AURALIS 3.0 — LETRAS EQUILIBRADAS (v2)
+=====================================
+
+Basado en la correccion Letras Compactas y compatible con el codigo fuente que ya tiene las fases 1-6.
+No reemplaza archivos completos: modifica seis valores concretos y detiene la instalacion si no reconoce el codigo esperado.
+
+CAMBIOS
+- Tamaño sincronizado maximo base: 32 -> 36 puntos (antes de aplicar el multiplicador del usuario).
+- Letras no sincronizadas: hasta 34 puntos en lugar de 30.
+- Reduce la separacion excesiva entre las lineas.
+- Coloca la linea actual algo mas arriba, para aprovechar mejor el espacio con letras anteriores.
+- Mantiene letras pasadas y siguientes, efectos karaoke, tipografia y audio.
+- No inventa versos: si la cancion no tiene lineas anteriores, no las puede mostrar.
+
+INSTALACION
+1. Cierra Auralis (tambien en bandeja del sistema).
+2. Extrae la carpeta Auralis-Letras-Equilibradas dentro de Auralis-Desktop-kit.
+3. Abre PowerShell y ejecuta:
+
+   cd "$HOME\Desktop\Auralis-Desktop-kit"
+   Get-Content .\Auralis-Letras-Equilibradas\APLICAR-LETRAS.ps1
+
+4. Si confias en el script y verificaste el contenido, desbloquea solo ese archivo:
+
+   Unblock-File .\Auralis-Letras-Equilibradas\APLICAR-LETRAS.ps1
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   .\Auralis-Letras-Equilibradas\APLICAR-LETRAS.ps1
+
+5. La compilacion copia el ejecutable a Auralis-Portable\auralis.exe solo cuando termina correctamente.
+6. En caso de error se restauran las versiones anteriores del codigo y ejecutable.
+
+SIN RECOMPILAR: prueba Settings > Lyrics > Text size y sube uno o dos pasos.
+
+AVISO
+El script no ha sido ejecutado en Windows en este entorno. Revisa el codigo y el resultado en tu equipo antes de distribuirlo.
+No se modifica el inicio de sesion, el historial ni los permisos de la aplicacion.

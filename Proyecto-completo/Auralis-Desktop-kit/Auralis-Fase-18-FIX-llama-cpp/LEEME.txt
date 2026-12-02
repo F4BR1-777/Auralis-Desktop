@@ -1,0 +1,32 @@
+AURALIS FASE 18 FIX - ERROR AL BUSCAR llama.cpp
+=================================================
+
+CAUSA: El release estable mas reciente de llama.cpp (v1.0.0) publica solo
+nightly-tag.txt. La distribucion Windows CPU x64 esta en una release binaria,
+por ejemplo b12359. El script anterior solo consultaba /releases/latest.
+
+Este FIX:
+- Busca una release oficial que contenga llama-*-bin-win-cpu-x64.zip.
+- Si no encuentra ninguna, consulta la release oficial b12359.
+- Descarga solamente el ZIP desde github.com/ggml-org/llama.cpp.
+- No usa archivos de terceros, no borra la cache y no cambia el codigo Rust.
+- Hace un respaldo del script anterior y vuelve a ejecutar Fase 18.
+
+INSTALACION (PowerShell):
+1. Descomprime este ZIP dentro de Auralis-Desktop-kit.
+2. Cierra Auralis por completo desde su icono en bandeja > Salir.
+3. Abre PowerShell y ejecuta:
+
+cd "$HOME\Desktop\Auralis-Desktop-kit"
+Get-Content .\Auralis-Fase-18-FIX-llama-cpp\REPARAR-Y-REINTENTAR-FASE18.ps1
+Get-Content .\Auralis-Fase-18-FIX-llama-cpp\PREPARAR-COMPONENTES-FASE18.ps1
+Set-ExecutionPolicy -Scope Process RemoteSigned
+Get-ChildItem .\Auralis-Fase-18-FIX-llama-cpp\*.ps1 | Unblock-File
+.\Auralis-Fase-18-FIX-llama-cpp\REPARAR-Y-REINTENTAR-FASE18.ps1
+
+Si todo termina, despues ejecuta en tu kit el script original
+CREAR-INSTALADOR-FASE18.ps1. Antes de publicarlo, prueba la app en Windows.
+
+IMPORTANTE: Este FIX corrige el fallo de BUSQUEDA DE RELEASES.
+No hemos podido compilar ni ejecutar los componentes Windows aqui.
+Si falla en un paso posterior, envia el nuevo error completo.

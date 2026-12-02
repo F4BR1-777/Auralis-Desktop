@@ -1,0 +1,16 @@
+Auralis DJ - Voz offline en espanol latino
+
+Motor: Piper TTS, ejecutable Windows x64 2023.11.14-2.
+Origen: https://github.com/rhasspy/piper/releases/tag/2023.11.14-2
+Licencia del motor: MIT (consulta los avisos incluidos en el paquete oficial).
+
+Modelo de voz: es_AR-daniela-high (voz femenina, es_AR, high).
+Origen: https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/es/es_AR/daniela/high
+Datasets: https://www.openslr.org/61/
+Licencia indicada en MODEL_CARD: Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+Debe conservarse el MODELO, sus avisos de atribucion y la licencia cuando se redistribuya.
+Fuente del modelo entrenado: https://huggingface.co/larcanio/piper-voices
+
+Auralis no utiliza Windows Speech Synthesizer para generar los comentarios.
+El fichero WAV sintetizado se reproduce mediante la API de audio de Windows.
+No se envia el historial del usuario a ningun proveedor externo de TTS.

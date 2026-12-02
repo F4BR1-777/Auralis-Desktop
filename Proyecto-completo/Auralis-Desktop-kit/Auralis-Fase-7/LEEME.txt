@@ -1,0 +1,49 @@
+AURALIS 3.0 - FASE 7: INSTALADOR PARA WINDOWS
+
+OBJETIVO
+Generar Auralis-Setup-3.0.0.exe directamente desde el Auralis-Portable
+que YA funciona en tu computadora. No recompila Rust, no modifica tu
+exe actual, no necesita PowerShell y no solicita permisos de administrador.
+
+PASOS
+1) Cierra Auralis por completo (incluida la bandeja de Windows).
+2) Descomprime Auralis-Fase-7.zip dentro de Auralis-Desktop-kit.
+   Debe quedar:
+      Auralis-Desktop-kit\
+        Auralis-Portable\auralis.exe
+        Auralis-Portable\WebView2Loader.dll
+        Auralis-Fase-7\CREAR-INSTALADOR.cmd
+        Auralis-Fase-7\Auralis.iss
+        AURALIS.md
+        LICENSE-GPL-3.0.txt
+3) Haz doble clic en Auralis-Fase-7\CREAR-INSTALADOR.cmd
+4) Si Inno Setup no esta instalado, el script te indicara el sitio
+   oficial de descarga. Instala Inno Setup 6 o 7 y vuelve a ejecutar.
+5) Si termina bien, se abrira la carpeta Auralis-Instalador y veras:
+      Auralis-Setup-3.0.0.exe
+6) Haz doble clic en el instalador para instalar Auralis.
+
+QUE INCLUYE
+- Interfaz del instalador en espanol (e ingles opcional).
+- Instalacion por usuario en AppData/Local/Programs/Auralis.
+- Acceso directo en escritorio y menu Inicio.
+- Entrada de desinstalacion en Aplicaciones instaladas.
+- Registro de enlaces locales auralis://
+- No elimina automaticamente tus datos al desinstalar.
+
+LIMITACIONES IMPORTANTES
+- EL ZIP NO INCLUYE Auralis-Setup.exe NI EL EXE COMPILADO:
+  usa el ejecutable Auralis-Portable mas reciente que tienes en Windows.
+- El instalador no esta firmado digitalmente. Windows SmartScreen
+  puede advertir sobre programas nuevos no firmados; no desactives
+  Defender ni el sistema de proteccion para instalarlo.
+- El numero 3.0.0 identifica esta etapa del instalador, no cambia
+  la version interna de Rust que muestra el archivo compilado.
+- El proyecto es derivado de BitChord PC, GPL-3.0. Mantener los
+  creditos y disponer del codigo fuente al distribuirlo.
+- No se ha hecho auditoria independiente completa de seguridad,
+  especialmente del login heredado de YouTube Music.
+- El modo portable usa portable.txt; el instalador NO lo copia:
+  por eso no migra automaticamente los datos de la version portable.
+
+NO necesitas instalar de nuevo Rust ni Visual Studio Build Tools.

@@ -1,0 +1,110 @@
+# Auralis Fase 18. Developer-only bundling: downloads trusted releases ONCE.
+# End users receive the AI and voice INSIDE Auralis-Setup; no other install needed.
+# Windows PowerShell 5.1 compatible; inspect before running.
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$kit = Split-Path -Parent $PSScriptRoot
+$cache = Join-Path $kit 'Auralis-Cache-FASE18'
+$stage = Join-Path $kit 'Auralis-Modelos-FASE18'
+$ai = Join-Path $stage 'ai'
+$voice = Join-Path $stage 'voice\kokoro'
+New-Item -ItemType Directory -Force -Path @($cache, $ai, $voice) | Out-Null
+
+function Download-Once([string]$url, [string]$dest, [long]$minBytes) {
+    if ((Test-Path -LiteralPath $dest) -and (Get-Item -LiteralPath $dest).Length -ge $minBytes) { return }
+    $partial = $dest + '.partial'
+    if (Test-Path -LiteralPath $partial) { Remove-Item -LiteralPath $partial -Force }
+    Write-Host ('Descargando ' + [IO.Path]::GetFileName($dest)) -ForegroundColor Cyan
+    $web = New-Object System.Net.WebClient
+    $web.Headers.Add('User-Agent', 'Auralis-Desktop-Packager/18')
+    try { $web.DownloadFile($url, $partial) } finally { $web.Dispose() }
+    if ((Get-Item $partial).Length -lt $minBytes) { throw "Descarga incompleta: $url" }
+    Move-Item -LiteralPath $partial -Destination $dest -Force
+}
+function First-File([string]$dir,[string]$name) {
+    $item = Get-ChildItem -LiteralPath $dir -Recurse -File -Filter $name | Select-Object -First 1
+    if (!$item) { throw "No se encontro $name en $dir" }
+    return $item.FullName
+}
+
+# 1) llama.cpp CPU build (portable Windows binaries, no Ollama install).
+if (!(Test-Path (Join-Path $ai 'llama-cli.exe'))) {
+    $headers = @{ 'User-Agent' = 'Auralis-Desktop-Packager/18' }
+    $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/ggml-org/llama.cpp/releases/latest' -Headers $headers
+    $asset = @($rel.assets | Where-Object { $_.name -match '^llama-.*-bin-win-cpu-x64\.zip$' } | Select-Object -First 1)
+    if ($asset.Count -ne 1) { throw 'No se encontro el paquete oficial llama.cpp para CPU Windows x64. No se sustituira con archivos de terceros.' }
+    $archive = Join-Path $cache $asset[0].name
+    Download-Once $asset[0].browser_download_url $archive 1000000
+    $temp = Join-Path $env:TEMP ('auralis-llama18-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $temp -Force | Out-Null
+    try {
+        Expand-Archive -LiteralPath $archive -DestinationPath $temp -Force
+        $exe = First-File $temp 'llama-cli.exe'
+        Copy-Item -Path (Join-Path (Split-Path -Parent $exe) '*') -Destination $ai -Recurse -Force
+    } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
+}
+if (!(Test-Path (Join-Path $ai 'llama-cli.exe'))) { throw 'Falta llama-cli.exe' }
+
+# 2) Qwen2.5 Instruct Q4_K_M. Official Qwen distribution.
+$model = Join-Path $ai 'qwen2.5-1.5b-instruct-q4_k_m.gguf'
+Download-Once 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf' $model 800000000
+
+# 3) sherpa-onnx MT Windows binaries (runtime includes its dependencies).
+if (!(Test-Path (Join-Path $voice 'sherpa-onnx-offline-tts.exe'))) {
+    $sherpaArchive = Join-Path $cache 'sherpa-onnx-v1.13.5-win-x64-shared-MT-Release.tar.bz2'
+    Download-Once 'https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.5/sherpa-onnx-v1.13.5-win-x64-shared-MT-Release.tar.bz2' $sherpaArchive 1000000
+    $temp = Join-Path $env:TEMP ('auralis-sherpa18-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $temp -Force | Out-Null
+    try {
+        & tar.exe -xf $sherpaArchive -C $temp
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo descomprimir sherpa-onnx' }
+        $exe = First-File $temp 'sherpa-onnx-offline-tts.exe'
+        Copy-Item -Path (Join-Path (Split-Path -Parent $exe) '*') -Destination $voice -Recurse -Force
+    } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+# 4) Multilingual Kokoro INT8 with Spanish voice ef_dora (speaker 28).
+if (!(Test-Path (Join-Path $voice 'model\model.int8.onnx'))) {
+    $modelArchive = Join-Path $cache 'kokoro-int8-multi-lang-v1_0.tar.bz2'
+    Download-Once 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2' $modelArchive 80000000
+    $temp = Join-Path $env:TEMP ('auralis-kokoro18-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $temp -Force | Out-Null
+    try {
+        & tar.exe -xf $modelArchive -C $temp
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo descomprimir el modelo Kokoro.' }
+        $onnx = First-File $temp 'model.int8.onnx'
+        $modelDir = Split-Path -Parent $onnx
+        New-Item -ItemType Directory -Path (Join-Path $voice 'model') -Force | Out-Null
+        Copy-Item -Path (Join-Path $modelDir '*') -Destination (Join-Path $voice 'model') -Recurse -Force
+    } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
+}
+foreach ($f in @('model\model.int8.onnx','model\voices.bin','model\tokens.txt','model\lexicon-us-en.txt','model\lexicon-zh.txt','model\espeak-ng-data')) {
+    if (!(Test-Path -LiteralPath (Join-Path $voice $f))) { throw "Falta archivo de Kokoro: $f" }
+}
+
+# Validate TTS by actually synthesizing audio; do not release a silent DJ.
+$testAudio = Join-Path $cache 'Auralis-Prueba-voz.wav'
+if (Test-Path $testAudio) { Remove-Item $testAudio -Force }
+$vox = & (Join-Path $voice 'sherpa-onnx-offline-tts.exe') `
+    "--kokoro-model=$(Join-Path $voice 'model\model.int8.onnx')" `
+    "--kokoro-voices=$(Join-Path $voice 'model\voices.bin')" `
+    "--kokoro-tokens=$(Join-Path $voice 'model\tokens.txt')" `
+    "--kokoro-data-dir=$(Join-Path $voice 'model\espeak-ng-data')" `
+    "--kokoro-lexicon=$(Join-Path $voice 'model\lexicon-us-en.txt'),$(Join-Path $voice 'model\lexicon-zh.txt')" `
+    '--kokoro-lang=es' '--num-threads=4' '--sid=28' `
+    "--output-filename=$testAudio" 'Hola, soy Auralis DJ. Vamos con la siguiente cancion.' 2>&1
+if ($LASTEXITCODE -ne 0 -or !(Test-Path $testAudio) -or (Get-Item $testAudio).Length -lt 5000) {
+    throw "Kokoro no pudo sintetizar la voz de prueba. Verifica compatibilidad antes de distribuir. $vox"
+}
+Write-Host "Audio de prueba: $testAudio (puedes escucharlo antes de publicar)." -ForegroundColor Green
+
+# Put identical, self-contained files in both distributables. Keep the Piper fallback.
+foreach ($appdir in @((Join-Path $kit 'Auralis-Portable'),(Join-Path $env:LOCALAPPDATA 'Programs\Auralis'))) {
+    if (!(Test-Path (Join-Path $appdir 'auralis.exe'))) { throw "Falta auralis.exe en $appdir" }
+    New-Item -ItemType Directory -Force -Path (Join-Path $appdir 'ai') | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $appdir 'voice\kokoro') | Out-Null
+    Copy-Item -Path (Join-Path $ai '*') -Destination (Join-Path $appdir 'ai') -Recurse -Force
+    Copy-Item -Path (Join-Path $voice '*') -Destination (Join-Path $appdir 'voice\kokoro') -Recurse -Force
+    Write-Host "Modelos locales incluidos en: $appdir" -ForegroundColor Green
+}
+Write-Host 'Modelos listos. En los equipos de los usuarios NO hay que instalar Ollama, Python ni Piper aparte.' -ForegroundColor Green

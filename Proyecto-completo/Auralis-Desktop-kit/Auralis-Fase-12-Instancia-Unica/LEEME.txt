@@ -1,0 +1,35 @@
+AURALIS: PROTECCION CONTRA VENTANAS DUPLICADAS (WINDOWS)
+========================================================
+
+QUE CORRIGE
+- Al cerrar a la bandeja, la musica puede continuar (comportamiento normal).
+- Al abrir otra vez el acceso directo, Auralis debe restaurar la ventana anterior.
+- Un mutex del sistema evita dos reproductores simultaneos aun cuando la comunicacion entre ventanas este iniciando.
+- Mantiene independientes los perfiles de desarrollo que usan YTM_DATA_DIR.
+
+INSTALAR
+1. Descomprimir esta carpeta dentro de Auralis-Desktop-kit.
+2. Cerrar Auralis totalmente con clic derecho sobre el icono de la bandeja > Salir.
+3. Desde PowerShell, en Auralis-Desktop-kit, revisar el script:
+   Get-Content .\Auralis-Fase-12-Instancia-Unica\APLICAR-INSTANCIA-UNICA.ps1
+4. Permitir scripts temporalmente si el sistema lo requiere:
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+5. Desbloquear archivo solo si confias en su contenido:
+   Unblock-File .\Auralis-Fase-12-Instancia-Unica\APLICAR-INSTANCIA-UNICA.ps1
+6. Aplicar:
+   .\Auralis-Fase-12-Instancia-Unica\APLICAR-INSTANCIA-UNICA.ps1
+
+VERIFICACION
+- Abrir Auralis una vez desde el escritorio.
+- Cerrar con X si Close to tray esta activado; la musica seguira sonando.
+- Volver a abrir desde el mismo icono: debe regresar la MISMA ventana.
+- PowerShell: Get-Process auralis | Select-Object Id,StartTime
+
+NOTAS
+- Modifica solo src/main.rs, src/single_instance.rs y Cargo.toml.
+- El script crea respaldo y copia el nuevo EXE en Portable y en AppData\Local\Programs\Auralis.
+- No reinicia ni actualiza el repositorio GitHub automaticamente.
+- No elimina tus canciones, configuraciones o historial.
+- Requiere Cargo y el toolchain de Rust ya instalado.
+- Fuente: diseñada contra el codigo de Auralis del 22/11/2026, Windows.
+- No se ha compilado en este entorno; compruebalo en tu PC antes de distribuir el instalador.

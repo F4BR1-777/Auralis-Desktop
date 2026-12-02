@@ -1,0 +1,64 @@
+{
+  "changes": [
+    {
+      "file": "src/main.rs",
+      "label": "Video child module",
+      "old": "mod tray;\n",
+      "new": "mod tray;\n#[cfg(windows)]\nmod video;\n"
+    },
+    {
+      "file": "src/main.rs",
+      "label": "Video child startup",
+      "old": "        if flag == turnstile::FLAG {\n            turnstile::child_main(dir.into());\n            return Ok(());\n        }\n",
+      "new": "        if flag == turnstile::FLAG {\n            turnstile::child_main(dir.into());\n            return Ok(());\n        }\n        #[cfg(windows)]\n        if flag == video::FLAG {\n            video::child_main(&dir.to_string_lossy());\n            return Ok(());\n        }\n"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "label": "Video tab enum",
+      "old": "pub enum NpTab {\n    Lyrics,\n    UpNext,\n    /// Neither panel: just the artwork.\n    Art,\n}",
+      "new": "pub enum NpTab {\n    Lyrics,\n    UpNext,\n    /// Optional music video playback in a separate official embedded-player window.\n    Video,\n    /// Neither panel: just the artwork.\n    Art,\n}"
+    },
+    {
+      "file": "src/ui/mod.rs",
+      "label": "Stop video on exit",
+      "old": "    fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {\n",
+      "new": "    fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {\n        #[cfg(windows)]\n        crate::video::stop();\n"
+    },
+    {
+      "file": "src/ui/nowplaying.rs",
+      "label": "Four tabs",
+      "old": "    let items = [(NpTab::Art, \"Portada\"), (NpTab::Lyrics, \"Letras\"), (NpTab::UpNext, \"Cola\")];",
+      "new": "    let items = [(NpTab::Art, \"Portada\"), (NpTab::Lyrics, \"Letras\"), (NpTab::Video, \"Video\"), (NpTab::UpNext, \"Cola\")];"
+    },
+    {
+      "file": "src/ui/nowplaying.rs",
+      "label": "Four tab spacing",
+      "old": "idx as f32 * ((width - 10.0) / 3.0), outer.top() + 4.0),\n            vec2((width - 10.0) / 3.0 - 4.0, 30.0),",
+      "new": "idx as f32 * ((width - 10.0) / 4.0), outer.top() + 4.0),\n            vec2((width - 10.0) / 4.0 - 4.0, 30.0),"
+    },
+    {
+      "file": "src/ui/nowplaying.rs",
+      "label": "Video tab change",
+      "old": "            match tab {\n                NpTab::Art => app.np_tab = NpTab::Art,\n                NpTab::Lyrics => ask_lyrics(app, ui.ctx()),\n                NpTab::UpNext => app.np_tab = NpTab::UpNext,\n            }\n",
+      "new": "            #[cfg(windows)]\n            if app.np_tab == NpTab::Video && tab != NpTab::Video {\n                crate::video::stop();\n            }\n            match tab {\n                NpTab::Art => app.np_tab = NpTab::Art,\n                NpTab::Lyrics => ask_lyrics(app, ui.ctx()),\n                NpTab::Video => app.np_tab = NpTab::Video,\n                NpTab::UpNext => app.np_tab = NpTab::UpNext,\n            }\n"
+    },
+    {
+      "file": "src/ui/nowplaying.rs",
+      "label": "Close video with player",
+      "old": "    if icon_button(&mut hui, icon::CHEVRON_DOWN, 22.0, \"Close now playing\", false).clicked() {\n        app.np_open = false;",
+      "new": "    if icon_button(&mut hui, icon::CHEVRON_DOWN, 22.0, \"Close now playing\", false).clicked() {\n        #[cfg(windows)]\n        if app.np_tab == NpTab::Video { crate::video::stop(); }\n        app.np_open = false;"
+    },
+    {
+      "file": "src/ui/nowplaying.rs",
+      "label": "Video panel route",
+      "old": "    let content = Rect::from_min_max(pos2(area.left(), content_top), area.max);\n",
+      "new": "    let content = Rect::from_min_max(pos2(area.left(), content_top), area.max);\n    if shown_tab == NpTab::Video {\n        video_panel(app, ui, content, &track);\n        return;\n    }\n"
+    },
+    {
+      "file": "src/ui/nowplaying.rs",
+      "label": "Video panel UI",
+      "old": "/// Size of the artwork laid out in `col`: what is left once the sleeve's information,",
+      "new": "\n/// Video tab: only official video rows can open a YouTube player.\n/// Do not guess a matching video ID for audio-only tracks.\nfn video_panel(app: &mut App, ui: &mut Ui, area: Rect, track: &crate::model::Track) {\n    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area.shrink2(vec2(34.0, 18.0))));\n    child.vertical_centered(|ui| {\n        ui.add_space(18.0);\n        ui.heading(egui::RichText::new(\"Auralis Video\").size(26.0).color(Color32::WHITE));\n        ui.add_space(10.0);\n        ui.label(egui::RichText::new(&track.title).size(19.0).color(Color32::WHITE));\n        ui.label(egui::RichText::new(track.artist_line()).color(theme::text_dim()));\n        ui.add_space(20.0);\n        ui.label(\"Video de YouTube en ventana de Auralis. Se inicia solo cuando tú lo solicitas.\");\n        ui.add_space(16.0);\n        #[cfg(windows)]\n        if track.music_video {\n            if ui.button(\"▶  Abrir videoclip\").clicked() {\n                // YouTube owns the video audio. Prevent two streams from playing.\n                if app.playing() { app.toggle(); }\n                if let Err(e) = crate::video::launch(&track.id) {\n                    app.toast(format!(\"Video: {e}\"));\n                }\n            }\n        } else {\n            ui.label(egui::RichText::new(\"Esta pista es una versión de audio; no hay un videoclip identificado.\").color(theme::text_dim()));\n        }\n        #[cfg(not(windows))]\n        ui.label(\"El reproductor de video integrado está disponible en Windows.\");\n        ui.add_space(12.0);\n        let query = format!(\"{} {} videoclip oficial\", track.title, track.artist_line());\n        if let Ok(mut u) = url::Url::parse(\"https://www.youtube.com/results\") {\n            u.query_pairs_mut().append_pair(\"search_query\", &query);\n            ui.hyperlink_to(\"Buscar videoclip en YouTube (navegador)\", u.to_string());\n        }\n        ui.add_space(18.0);\n        ui.label(egui::RichText::new(\"Al abrir el video se pausa la música de Auralis para evitar audio duplicado.\\nCuando cierres el video, puedes reanudar la canción desde Auralis.\").color(theme::text_dim()));\n    });\n}\n\n/// Size of the artwork laid out in `col`: what is left once the sleeve's information,"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+AURALIS 3.0 — FASE 5: AURASCENE / EXPERIENCIA INMERSIVA
+=======================================================
+
+Parche del cliente nativo de Windows (Rust + egui) derivado de BitChord PC Official Rust 2.0.
+GPL-3.0-only. Conserva atribuciones y licencias originales. No es un EXE.
+
+REQUIERE:
+- Auralis Desktop Kit previamente compilado.
+- Fases 1, 2, 3 y 4 aplicadas al codigo fuente, incluida la correccion de la cola.
+- Windows con Rust y Visual Studio Build Tools (ya instalados por el usuario).
+- Cerrar Auralis antes de reemplazar el ejecutable.
+
+CAMBIOS (solo src/ui/nowplaying.rs):
+- Cabecera AURALIS / IMMERSIVE y selector Portada | Letras | Cola en ventanas anchas.
+- El selector usa los modos originales de la aplicacion, sin crear un segundo reproductor.
+- Boton de entrar/salir de pantalla completa en la ventana inmersiva.
+- AuraScene: halos y arcos de luz del color de la portada sobre el shader de fondo ya existente.
+- Studio Sleeve: marco de cristal con reflejos alrededor de las portadas.
+- Panel translúcido para la vista de letras en el diseño de dos columnas.
+- Compatibilidad con ventanas estrechas: conserva las acciones en esquinas inferiores.
+- Mantiene el renderizador existente de letras sincronizadas y los controles de musica.
+- Sin nuevas dependencias, permisos de red, scripts de terceros o modificaciones de la cuenta.
+- Se conserva la tipografia del proyecto, sin redistribuir tipografias propietarias.
+
+IMPORTANTE:
+La sincronizacion de letras, el fondo animado, la reproduccion y las acciones de cola
+son funcionalidades existentes que se mantienen. Esta fase cambia su presentacion.
+La animacion del halo se mueve solo mientras reproduce la musica. No equivale a una
+implementacion exacta de la refraccion propietaria Liquid Glass de Apple.
+
+INSTALACION — POWERSHELL (copiar y ejecutar el bloque en una sesion normal):
+
+cd "$HOME\Desktop\Auralis-Desktop-kit"
+$ErrorActionPreference = 'Stop'
+$root = (Get-Location).Path
+$proyecto = Join-Path $root 'fuente\BitChord-PC-Official-rust-2.0'
+$archivo = Join-Path $proyecto 'src\ui\nowplaying.rs'
+$parche = Join-Path $root 'Auralis-Fase-5\src\ui\nowplaying.rs'
+$portable = Join-Path $root 'Auralis-Portable\auralis.exe'
+if (!(Test-Path $archivo) -or !(Test-Path $parche) -or !(Test-Path $portable)) { throw 'Carpetas incompletas o parche no extraido.' }
+if (!(Test-Path (Join-Path $proyecto 'src\ui\insights.rs'))) { throw 'Aplica primero la Fase 4.' }
+$respaldo = Join-Path $root ('Respaldo-Fase5-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $respaldo -ErrorAction Stop | Out-Null
+Copy-Item $archivo (Join-Path $respaldo 'nowplaying.rs') -ErrorAction Stop
+Copy-Item $portable (Join-Path $respaldo 'auralis.exe') -ErrorAction Stop
+Copy-Item $parche $archivo -Force -ErrorAction Stop
+Push-Location $proyecto
+try {
+    cargo build --release --locked --target x86_64-pc-windows-msvc
+    if ($LASTEXITCODE -ne 0) {
+        Copy-Item (Join-Path $respaldo 'nowplaying.rs') $archivo -Force
+        throw 'Fallo la compilacion. El EXE anterior esta intacto; el codigo se ha restaurado.'
+    }
+    $resultado = '.\target\x86_64-pc-windows-msvc\release\auralis.exe'
+    if (!(Test-Path $resultado)) { throw 'Cargo no genero el EXE esperado.' }
+    Copy-Item $resultado $portable -Force -ErrorAction Stop
+} finally {
+    Pop-Location
+}
+explorer (Join-Path $root 'Auralis-Portable')
+
+PRUEBAS MANUALES EN WINDOWS
+1. Abrir auralis.exe. Buscar una cancion (sin iniciar sesion si aun no se audita la autenticacion).
+2. Abrir la pantalla de reproduccion ampliada. Comprobar el texto AURALIS / IMMERSIVE.
+3. En ventana >=820 puntos internos: alternar Portada, Letras y Cola.
+4. Pulsar el boton de pantalla completa y volver a salir.
+5. Comprobar letras sincronizadas cuando existan; si no hay, verificar estado sin letras.
+6. Redimensionar ventana estrecha: comprobar botones inferiores y controles de ventana.
+7. Probar pausa, siguiente pista y cola. No debe haber botones superpuestos.
+8. Validar que Insights siga apareciendo y no haya perdido los datos de Fase 4.
+
+REVERTIR
+Si algo sale mal, cierra Auralis y restaura el archivo y EXE de la carpeta
+Respaldo-Fase5-YYYYMMDD-HHMMSS creada por el comando anterior.
+
+VERIFICACION
+- Verificados el contenido del ZIP, sus rutas y los delimitadores del codigo Rust.
+- NO se compilo ni ejecuto en Windows en el entorno de preparacion.
+- No conectes tu cuenta principal de Google hasta auditar la autenticacion heredada.

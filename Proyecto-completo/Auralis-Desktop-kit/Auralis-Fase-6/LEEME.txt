@@ -1,0 +1,74 @@
+AURALIS 3.0 — FASE 6: SEGURIDAD Y OPTIMIZACION
+================================================
+
+Esta es una actualizacion LIMITADA Y VERIFICABLE, no una auditoria de seguridad
+completa ni una nueva version con login oficial de Google. Es un parche fuente.
+
+MODIFICACIONES
+1. src/login.rs: acepta el fin del inicio de sesion solo si el WebView se
+   encuentra en el origen HTTPS exacto de YouTube Music o Spotify. Rechaza
+   dominios imitadores, HTTP y puertos no autorizados. Pruebas unitarias incluidas.
+2. src/backend.rs: deja de imprimir nombres de cookies o mensajes de error
+   extendidos durante un fallo de inicio de sesion.
+3. src/ui/insights.rs: Insights queda desactivado por defecto en perfiles
+   nuevos. Puede activarse en Insights -> Registrar escuchas. Los perfiles
+   existentes mantienen su preferencia. Titulos, artistas e IDs guardados
+   localmente ahora tienen limites de longitud, y maximo 2000 canciones
+   diferentes registradas por dia para evitar crecimiento excesivo.
+
+NO MODIFICADO
+- Motor musical, busqueda, playlists y reproduccion.
+- Fases 1, 2, 3, 4 y 5; el arreglo de botones duplicados permanece.
+- Metodo de inicio de sesion heredado, que sigue capturando cookies de Google.
+- Actualizador del fork: ya estaba desactivado en Auralis.
+
+INSTALACION RECOMENDADA (PowerShell)
+1. Cierra completamente Auralis (incluyendo icono de bandeja).
+2. Extrae Auralis-Fase-6.zip en el escritorio dentro de Auralis-Desktop-kit,
+   de modo que tengas Auralis-Desktop-kit\Auralis-Fase-6\APLICAR-FASE6.ps1.
+3. Abre PowerShell en Auralis-Desktop-kit y revisa los cambios antes de aplicarlos.
+4. Para evitar modificar permanentemente la politica de ejecucion, puedes
+   copiar y ejecutar estos comandos EN ESA CONSOLA, no desde system32:
+
+$root = "$HOME\Desktop\Auralis-Desktop-kit"
+$source = Join-Path $root 'fuente\BitChord-PC-Official-rust-2.0'
+$patch = Join-Path $root 'Auralis-Fase-6'
+$backup = Join-Path $root ('Respaldo-Fase6-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path "$backup\ui" -Force | Out-Null
+Copy-Item "$source\src\login.rs" "$backup\login.rs"
+Copy-Item "$source\src\backend.rs" "$backup\backend.rs"
+Copy-Item "$source\src\ui\insights.rs" "$backup\ui\insights.rs"
+Copy-Item "$root\Auralis-Portable\auralis.exe" "$backup\auralis.exe"
+Copy-Item "$patch\src\login.rs" "$source\src\login.rs" -Force
+Copy-Item "$patch\src\backend.rs" "$source\src\backend.rs" -Force
+Copy-Item "$patch\src\ui\insights.rs" "$source\src\ui\insights.rs" -Force
+Push-Location $source
+cargo build --release --locked --target x86_64-pc-windows-msvc
+if ($LASTEXITCODE -eq 0) { Copy-Item '.\target\x86_64-pc-windows-msvc\release\auralis.exe' "$root\Auralis-Portable\auralis.exe" -Force }
+else { Write-Warning "Error: ejecutable anterior conservado. Restaurar codigo desde $backup." }
+Pop-Location
+
+Puedes utilizar APLICAR-FASE6.ps1 si tu politica permite scripts, ya que
+ese instalador hace copia de seguridad y restauracion automatica en errores.
+No uses COMPILAR.ps1, porque intenta reconstruir todo desde el ZIP original.
+
+COMPROBACIONES
+- Ejecuta el EXE sin iniciar sesion: inicio, busqueda, reproduccion publica.
+- Abre Insights: en un perfil NUEVO aparece Registrar escuchas desactivado.
+- Comprueba que Letras/Cola/Portada y la correccion de botones se conservan.
+- Pruebas Rust opcionales (desde el proyecto):
+  cargo test --locked --target x86_64-pc-windows-msvc login::tests -- --test-threads=1
+- Para restaurar, devuelve login.rs, backend.rs e insights.rs desde respaldo
+  y el respaldo de auralis.exe, con Auralis cerrado.
+
+SEGURIDAD / LIMITACIONES
+- El inicio de sesion sigue siendo no oficial y usa cookies de sesion.
+- Aunque Windows Credential Manager almacena la sesion persistente, esto
+  no demuestra que toda la integracion de Google sea segura ni aprobada.
+- No conectes una cuenta importante hasta revisar las integraciones,
+  dependencias, logs, enlaces externos y reglas de red en detalle.
+- Evita enviar contrasenas, cookies, tokens, registros sensibles o
+  perfiles de navegacion.
+- No desactives Defender ni ejecutes como administrador.
+- El parche no incluye ejecutable .exe: debe compilarse en Windows.
+- Licencia GPL-3.0-only; conserva los creditos del proyecto original.

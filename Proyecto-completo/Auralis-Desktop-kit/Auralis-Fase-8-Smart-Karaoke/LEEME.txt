@@ -1,0 +1,50 @@
+AURALIS FASE 8 — SMART KARAOKE (VERSION DE PRUEBA)
+===================================================
+
+QUÉ CORRIGE
+- Evita que el desplazamiento adelantado desenfoque una línea que todavía está sonando.
+- La línea sigue activa hasta que termina su última palabra, si existen tiempos por palabra.
+- El brillo progresa letra por letra durante cada palabra en las fuentes enriquecidas.
+- Cuando solo hay tiempos por línea, distribuye una progresión VISUAL APROXIMADA por la frase.
+- Prioriza fuentes con tiempos reales por palabra sobre las sincronizadas solo por línea,
+  conservando la selección manual de fuente que hayas fijado.
+- Consulta LRCLIB directamente además de los proveedores que ya usa Auralis.
+- Lee opcionalmente archivos JSON de tiempos por palabra generados en este PC con WhisperX.
+- Conserva 140% fijo, texto anterior borroso, padding, cola, música y preferencias.
+
+AVISO: no se puede garantizar sincronización real por palabra o por letra en TODAS las
+canciones. Si una fuente solo sabe el instante de inicio de una línea, Auralis únicamente
+puede estimar la animación. WhisperX funciona solamente con archivos de audio disponibles
+legalmente en el PC y requiere revisión; no analiza automáticamente streaming protegido.
+
+INSTALAR (Windows)
+1) Descomprime Auralis-Fase-8-Smart-Karaoke.zip dentro de Auralis-Desktop-kit.
+2) Cierra Auralis por completo (también en la bandeja).
+3) Abre PowerShell en Auralis-Desktop-kit.
+4) Inspecciona el script: Get-Content .\Auralis-Fase-8-Smart-Karaoke\APLICAR-FASE8.ps1
+5) Desbloquea solo este script tras revisarlo:
+   Unblock-File .\Auralis-Fase-8-Smart-Karaoke\APLICAR-FASE8.ps1
+6) Si PowerShell deniega la ejecución, usa temporalmente:
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+7) Ejecuta:
+   .\Auralis-Fase-8-Smart-Karaoke\APLICAR-FASE8.ps1
+
+Compila con Rust y actualiza el EXE portable y el instalado si termina sin errores.
+Hace respaldos previos y restaura si la compilación falla.
+No modifica las credenciales, cookies ni perfiles.
+
+ALINEACIÓN CON IA OPCIONAL (no necesaria para usar el parche)
+- Instala Python y ffmpeg de fuentes oficiales. El flujo es para archivos de audio propios.
+- En tu entorno Python: python -m pip install whisperx
+- Averigua el directorio de datos que usa tu instalación de Auralis: la aplicación
+  utiliza su directorio de datos y lee la subcarpeta aligned_lyrics.
+- Entra a YouTube Music y obtén el ID real de la canción (por ejemplo, ID de la URL).
+- Ejecuta:
+  python GENERAR-LETRAS-IA.py "RUTA\AUDIO.mp3" --video-id ID_CANCION --output-dir "RUTA\DATOS_AURALIS\aligned_lyrics"
+- Reinicia Auralis para cargar esa letra; la herramienta no obtiene automáticamente
+  archivos de YouTube Music ni necesita tus contraseñas.
+
+LIMITACIONES DE VALIDACIÓN
+Los cambios se comprobaron contra los fragmentos de código fuente conservados de este
+proyecto. No se pudo compilar el EXE Windows en este entorno; verifica la compilación
+con Cargo en tu PC y comparte cualquier error para corregirlo.

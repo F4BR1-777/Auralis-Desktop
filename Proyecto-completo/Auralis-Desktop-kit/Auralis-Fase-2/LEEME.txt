@@ -1,0 +1,48 @@
+AURALIS 3.0 / FASE 2 — INICIO PERSONALIZADO
+Proyecto personal derivado de BitChord PC Official Rust 2.0 (GPL-3.0).
+Requiere Fase 1 aplicada. Conserva su interfaz, tipografía y motor musical.
+
+NUEVO
+- Saludo con el nombre de cuenta cuando ya está disponible.
+- Vuelve a escuchar: hasta 10 canciones distintas recientes del historial disponible.
+- Tus favoritos: hasta 10 canciones de la lista de Me gusta ya recibida.
+- Artistas de tu historial: hasta 6, según canciones distintas (no número de reproducciones).
+- Por tus gustos: hasta 8 canciones disponibles en el feed que comparten artistas con
+  historial o favoritos, sin repetir las ya conocidas. Si no hay coincidencias, se omite.
+- Mixes y playlists: selección de hasta 8 listas del feed. Se conserva el feed completo.
+- Actualizar: recarga el inicio y, si ya hay sesión, el historial mediante el backend existente.
+- Visitantes: catálogo sin exigir iniciar sesión. Sin datos inventados ni almacenamiento nuevo.
+
+INSTALACIÓN (PowerShell normal, sin cambiar ExecutionPolicy)
+Cierra Auralis. Extrae el ZIP en Auralis-Desktop-kit, de forma que exista
+Auralis-Fase-2\src\ui\pages.rs. No ejecutes COMPILAR.ps1: volvería a preparar la fuente.
+
+cd "$HOME\Desktop\Auralis-Desktop-kit"
+$root = (Get-Location).Path
+$proyecto = Join-Path $root 'fuente\BitChord-PC-Official-rust-2.0'
+$parche = Join-Path $root 'Auralis-Fase-2\src\ui'
+if (!(Test-Path "$proyecto\Cargo.toml") -or !(Test-Path "$parche\pages.rs") -or !(Test-Path "$parche\responses.rs")) { throw 'Revisa las carpetas.' }
+$respaldo = Join-Path $root ('Respaldo-Fase2-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $respaldo -ErrorAction Stop | Out-Null
+Copy-Item "$proyecto\src" $respaldo -Recurse -ErrorAction Stop
+Copy-Item "$root\Auralis-Portable" $respaldo -Recurse -ErrorAction Stop
+Copy-Item "$parche\pages.rs", "$parche\responses.rs" "$proyecto\src\ui" -Force -ErrorAction Stop
+Push-Location $proyecto
+try {
+    cargo build --release --locked --target x86_64-pc-windows-msvc
+    if ($LASTEXITCODE -ne 0) { throw 'Error de compilacion; se conserva el ejecutable anterior.' }
+    Copy-Item '.\target\x86_64-pc-windows-msvc\release\auralis.exe' "$root\Auralis-Portable\auralis.exe" -Force -ErrorAction Stop
+} finally { Pop-Location }
+explorer "$root\Auralis-Portable"
+
+PRUEBAS
+- Abrir sin cuenta: portada, buscador, catálogo, navegación y reproducción compatible.
+- Redimensionar, comprobar modo claro/oscuro y verificar el EXE de respaldo.
+- Las funciones de cuenta dependen del backend heredado. No conectes tu cuenta principal
+  mientras la autenticación no se haya auditado; no compartas contraseñas, tokens ni cookies.
+- Pruebas unitarias añadidas: cargo test --locked --target x86_64-pc-windows-msvc auralis_home_tests
+  desde la carpeta fuente (pendientes de ejecución en Windows).
+- Revisión estática: se comprobó que el resto de páginas y el feed original no cambian.
+  No se ha compilado ni ejecutado la interfaz en este entorno. No se incluye un EXE.
+- Si falla Cargo, el EXE anterior permanece intacto. El respaldo contiene los archivos src.
+  Para restaurar, copia su carpeta src sobre la carpeta fuente con Auralis cerrado.

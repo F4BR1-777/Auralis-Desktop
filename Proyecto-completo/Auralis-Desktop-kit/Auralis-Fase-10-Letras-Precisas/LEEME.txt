@@ -1,0 +1,35 @@
+AURALIS — FASE 10: Karaoke por línea preciso + acceso a Letras.com
+================================================================
+
+CAMBIOS
+- Si una fuente solo indica el inicio de cada LÍNEA, Auralis deja de simular tiempos
+  falsos para cada palabra. Toda la frase se enciende al comenzar y permanece activa
+  hasta el cambio real de línea, con las transiciones de diseño habituales.
+- Si la fuente sí ofrece tiempos reales por palabra/sílaba, el karaoke progresivo
+  por palabra/fragmento funciona como antes.
+- El texto de las letras NO se altera, reformatea ni filtra.
+- En el panel de letras sin resultados aparece un enlace a www.letras.com.
+- También se puede consultar desde las opciones de fuentes de letras.
+- Letras.com SE ABRE EXTERNAMENTE: NO es una fuente automática dentro de la app;
+  no se extrae ni redistribuye su contenido. Su incorporación como proveedor
+  automático requeriría autorización/API que conceda ese uso.
+
+INSTALACIÓN
+1) Extrae el ZIP en C:\Users\Fabriznx\Desktop\Auralis-Desktop-kit (la carpeta
+   Auralis-Fase-10-Letras-Precisas debe quedar allí).
+2) Cierra Auralis completamente.
+3) Abre PowerShell, entra a Auralis-Desktop-kit y revisa APLICAR-FASE10.ps1.
+4) Si tu política de scripts bloquea la ejecución, permite solo en esta sesión
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+5) Ejecuta el script. Valida los cambios, crea respaldos, ejecuta una prueba Rust,
+   compila y actualiza los dos EXE; restaura los respaldos si falla.
+
+NO DESACTIVES WINDOWS DEFENDER. Tampoco introduzcas claves, cookies o contraseñas.
+
+LIMITACIONES
+- No garantiza sincronización palabra por palabra en todas las canciones: esa
+  precisión depende de los tiempos de palabra/sílaba de la fuente.
+- La corrección evita inventar tiempos; no puede arreglar una fuente cuyo inicio
+  de línea o tiempos de palabra estén mal.
+- La compilación solo se puede verificar en tu equipo Windows con el proyecto real.
+- Si quieres repartir una nueva versión, recompila también el instalador de Inno Setup.
